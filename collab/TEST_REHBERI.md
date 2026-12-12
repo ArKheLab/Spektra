@@ -26,7 +26,7 @@ Kullanıcı: kırmızı-yeşil renk körü üniversite öğrencisi. Ders grafiğ
 
 | # | Özellik | Beklenen davranış |
 |---|---------|-------------------|
-| 1 | Yükleme | PNG, JPG, PDF. En fazla 20 MB, PDF en fazla 20 sayfa. 1200 pikselden geniş görsel küçülür. Bozuk, boş, parolalı dosyada Türkçe hata çıkar, sunucu çökmez |
+| 1 | Yükleme | PNG, JPG, PDF. En fazla 20 MB, PDF en fazla 5 sayfa. 1200 pikselden geniş görsel küçülür. Bozuk, boş, parolalı dosyada Türkçe hata çıkar, sunucu çökmez |
 | 2 | Renk geçişi kontrolü | Gradyan, fotoğraf, 3B görsel, ısı haritası DÜZELTİLMEZ: `duzeltilemez`, görsel birebir aynı kalır |
 | 3 | Tespit | K-Means ana renkleri bulur; hem kırmızı hem yeşil körlüğü simülasyonunda ΔE < 12 olan çiftler "karışıyor" sayılır |
 | 4 | Düzeltme | YALNIZCA karışan renkler Okabe-Ito paletine (veya tonlarına) çevrilir. Yeni renk görseldeki hiçbir renkle karışmaz |

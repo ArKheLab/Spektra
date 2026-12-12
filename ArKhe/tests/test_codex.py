@@ -140,13 +140,13 @@ def fark(renk1, renk2):
 @pytest.mark.parametrize("durum, kod, ipucu", [
     ("bos", 400, "boş"), ("bozuk_png", 400, "açılamadı"),
     ("bozuk_pdf", 400, "PDF açılamadı"), ("parolali", 400, "parola"),
-    ("21_sayfa", 400, "20 sayfa"), ("buyuk", 413, "20 MB"),
+    ("6_sayfa", 400, "5 sayfa"), ("buyuk", 413, "20 MB"),
 ])
 def test_gecersiz_dosyalar(istemci, durum, kod, ipucu):
     veri = {
         "bos": lambda: b"", "bozuk_png": lambda: b"PNG degil",
         "bozuk_pdf": lambda: b"%PDF-1.7\nbozuk", "parolali": lambda: pdf(1, True),
-        "21_sayfa": lambda: pdf(21), "buyuk": lambda: bytes(20 * 1024 * 1024 + 1),
+        "6_sayfa": lambda: pdf(6), "buyuk": lambda: bytes(20 * 1024 * 1024 + 1),
     }[durum]()
     cevap = yukle(istemci, veri)
     assert cevap.status_code == kod
@@ -281,17 +281,17 @@ def test_dagilim_grafiginde_durum_raporla_tutarli(istemci):
         assert sayfa["durum"] == "duzeltildi"
         assert all(c["ayristi"] for c in sayfa["rapor"]["ciftler"])
 
-@pytest.mark.parametrize("sinir", ["20 MB", "20 sayfa"])
+@pytest.mark.parametrize("sinir", ["20 MB", "5 sayfa"])
 def test_yukleme_siniri_dahil(istemci, sinir):
     if sinir == "20 MB":
         veri = kodla(Image.new("RGB", (2, 2), "white")).ljust(20 * 1024 * 1024, b"\0")
         ad, beklenen_sayfa = "sinir.png", 1
     else:
         with pymupdf.open() as belge:
-            for _ in range(20):
+            for _ in range(5):
                 belge.new_page(width=400, height=20)
             veri = belge.tobytes()
-        ad, beklenen_sayfa = "sinir.pdf", 20
+        ad, beklenen_sayfa = "sinir.pdf", 5
     cevap = yukle(istemci, veri, ad)
     assert cevap.status_code == 200
     assert len(cevap.json()["sayfalar"]) == beklenen_sayfa

@@ -7,7 +7,7 @@ import pymupdf
 from PIL import Image, ImageOps
 
 EN_FAZLA_GENISLIK = 1200
-EN_FAZLA_SAYFA = 20
+EN_FAZLA_SAYFA = 5
 _pdf_kilidi = threading.Lock()  # PyMuPDF aynı anda birden çok iş parçacığında güvenli değil
 
 

@@ -57,6 +57,7 @@
     <button data-ornek="ders_notu.pdf">2 sayfalık PDF</button>
     <button data-ornek="renk_gecisli.png">Renk geçişli görsel</button>
   </div>
+  <p class="not">PNG, JPG veya PDF. En fazla 20 MB, PDF en fazla 5 sayfa.</p>
   <p id="durum" role="status"></p>
   <div id="sonuc"></div>
 </main>
@@ -274,7 +275,9 @@ function sayfaGoster(s, indirmeAdi) {
     let gri = false;
     dugme.addEventListener("click", () => goster((gri = !gri)));
     goster(false);
-    sonuc.append(h, liste);
+    const adNotu = oge("p", "Görseldeki yazılarda eski renk adları geçebilir.");
+    adNotu.className = "not";
+    sonuc.append(h, liste, adNotu);
     if (!s.rapor.parlaklik.yeterli) {
       const sinirli = document.createElement("p");
       sinirli.textContent = "⚠ Parlaklık farkı sınırlı: siyah-beyaz baskıda bazı renkler birbirine benzeyebilir.";

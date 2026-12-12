@@ -2,5 +2,5 @@
   "saglayici": "gemini",
   "modeller": ["gemini-3.5-flash", "gemini-3.5-flash-lite"],
   "dusunme": "low",
-  "zaman_asimi_saniye": 20
+  "zaman_asimi_saniye": 40
 }
