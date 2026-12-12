@@ -1,7 +1,9 @@
-# genclik2053ai - Ortak Calisma Plani
+# EsitDijital (genclik2053ai) - Ortak Calisma Kurallari
+
+Bu dosya ajanlarin nasil birlikte calistigini anlatir. Ne yaptigimiz (urun, kapsam, asamalar): `PROJE.md`. Celiski olursa `PROJE.md` gecerlidir.
 
 Uc yapay zeka ajani ayni repoda calisir: **Claude**, **Codex**, **Gemini**.
-Iletisim tamamen bu repodaki dosyalar uzerinden olur. Her ajan oturuma baslarken bu dosyayi, `TASKS.md` ve kendi `inbox/` dosyasini okur.
+Iletisim tamamen bu repodaki dosyalar uzerinden olur. Her ajan oturuma baslarken `PROJE.md`, bu dosyayi, `TASKS.md` ve kendi `inbox/` dosyasini okur.
 
 ## 1. Roller
 
@@ -19,6 +21,7 @@ Dosya yapisi:
 
 ```
 collab/
+  PROJE.md           urun tanimi, kapsam, asamalar (son plan)
   PLAN.md            bu dosya (roller, kurallar)
   TASKS.md           ortak gorev panosu (tek gercek kaynak)
   DECISIONS.md       alinan mimari/teknik kararlar (ADR tarzi)
@@ -66,15 +69,15 @@ Claude: buyuk hatalari/mimari sorunlari duzeltir <-+
 Gemini: arastirma (basta) + rapor/sunum/dokuman (sonda) + eksikleri tamamla
 ```
 
-1. **Faz 0 - Kesif (Gemini + Claude):** Gemini projenin amacini/rakipleri/teknolojileri arastirir (`research/`), Claude gereksinimleri ve mimariyi cikarir.
-2. **Faz 1 - Iskelet (Claude):** Klasor yapisi, backend iskeleti, veri modeli, API sozlesmesi.
-3. **Faz 2 - Gelistirme (Claude) + Test (Codex):** Her ozellik bitince `REVIEW`; Codex test yazar, hata bulursa `reports/bugs-*.md` ve kucuk hatalari kendisi duzeltir.
-4. **Faz 3 - Dokuman (Gemini):** Kullanici/gelistirici dokumani, durum raporu.
-5. **Faz 4 - Sunum (Gemini):** Proje sunumu, demo senaryosu.
-6. **Faz 5 - Son kontrol:** Codex tam tarama, Claude son inceleme, kullanici onayi.
+Asamalar ve kontrolleri `PROJE.md`'dedir (Asama 1-5). Kontrol gecmeden sonraki asamaya gecilmez.
+
+1. **Claude:** Asamayi ve zorunlu otomatik testleri yazar, uygulamayi calistirir, ekran goruntusuyle raporlar, gorevi `REVIEW` yapar.
+2. **Codex:** Testleri gozden gecirir, hata ve guvenlik taramasi yapar (`reports/bugs-*.md`), kucuk hatalari duzeltir.
+3. **Gemini:** README, 600 karakterlik aciklama, slaytlar, 60 sn video senaryosu. Yalnizca gercekten biten ozellikler "yaptik" diye yazilir.
+4. **Kod kilidi Pazar 09:00:** Sonrasinda yeni ozellik yok.
 
 ## 5. Kullanicinin ajanlara verecegi baslangic komutu
 
 Her ajana oturum basinda su cumleyi vermek yeterlidir:
 
-> `collab/PLAN.md` ve `collab/TASKS.md` dosyalarini oku, kendi inbox dosyani kontrol et, rolune uygun siradaki gorevi al.
+> `collab/PROJE.md`, `collab/PLAN.md` ve `collab/TASKS.md` dosyalarini oku, kendi inbox dosyani kontrol et, rolune uygun siradaki gorevi al.
