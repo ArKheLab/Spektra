@@ -15,6 +15,7 @@ RGB = np.full((20, 30, 3), 200, np.uint8)
 RENKLER = [{"ad": "kırmızı", "hex": "#d62728"}, {"ad": "yeşil", "hex": "#2ca02c"}]
 YORUM = {
     "grafik_mi": True, "grafik_sayisi": 1, "baslik": "Elektrik", "aciklama": "Tüketim düşüyor.", "aciklama_kontrol_gerekli": False,
+    "ogeler": [{"yer": "Solda", "ne": "Ocak ayının çubukları", "renk_no": 0, "kontrol_gerekli": False}],
     "seriler": [{"ad": "Derslikler", "renk_no": 0, "kontrol_gerekli": False},
                 {"ad": "Laboratuvarlar", "renk_no": 1, "kontrol_gerekli": False}],
     "degerler": [{"seri": "Derslikler", "kategori": "Ocak", "deger": "420", "kontrol_gerekli": False}],
@@ -27,6 +28,7 @@ class SahteGemini:
 
     def post(self, url, **k):
         self.istekler.append(url)
+        self.istem = k["json"]["contents"][0]["parts"][1]["text"]
         if self.hata:
             raise self.hata
         return httpx.Response(self.kod, json={"candidates": [{"content": {"parts": [{"text": self.metin}]}}]})
@@ -120,3 +122,27 @@ def test_ad_tekrari_deger_sayilmaz(gemini):
     deger = {"seri": "AS1", "kategori": "P1", "deger": "P1", "kontrol_gerekli": True}
     gemini.metin = json.dumps({**YORUM, "degerler": [deger]})
     assert yapay_zeka.yorumla(RGB, RENKLER)["degerler"] == []
+
+
+def test_grafik_olmayan_gorsel_de_anlatilir(gemini):
+    ogeler = [{"yer": "Sol üstte", "ne": "Ham elma", "renk_no": 5, "kontrol_gerekli": False},
+              {"yer": "Altta", "ne": " ", "renk_no": 0, "kontrol_gerekli": False}]
+    gemini.metin = json.dumps({**YORUM, "grafik_mi": False, "grafik_sayisi": 0, "seriler": [], "degerler": [], "ogeler": ogeler})
+    s = yapay_zeka.yorumla(RGB, [])  # düzeltilemeyen görselde ölçülen renk listesi boştur
+    assert s["durum"] == "hazir" and s["aciklama"]
+    assert s["ogeler"] == [{**ogeler[0], "renk_no": -1}]
+
+
+def test_cok_grafikte_yerler_kalir(gemini):
+    gemini.metin = json.dumps({**YORUM, "grafik_sayisi": 3})
+    assert yapay_zeka.yorumla(RGB, RENKLER)["ogeler"] == YORUM["ogeler"]
+
+
+def test_istemde_ekrandaki_renkler_yazar(gemini):
+    yapay_zeka.yorumla(RGB, [{"ad": "kiremit", "hex": "#d55e00"}])
+    assert "0: kiremit #d55e00" in gemini.istem
+
+
+def test_sayfa_duzeltilmis_gorseli_gonderir():
+    html = TestClient(app).get("/").text
+    assert "fetch(s.duzeltilmis)" in html and "fetch(s.orijinal)" not in html

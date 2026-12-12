@@ -36,6 +36,8 @@
   .yapay table { border-collapse: collapse; margin-top: 6px; }
   .yapay th, .yapay td { border: 1px solid #d5d9de; padding: 4px 12px; text-align: left; }
   .etiket { font-size: 13px; font-weight: 400; border: 1px solid #555d66; border-radius: 10px; padding: 1px 9px; margin-left: 8px; }
+  .ogeler { margin: 4px 0 0; padding-left: 20px; }
+  .ogeler li { margin: 4px 0; }
   .tablo { overflow-x: auto; }
   @media (max-width: 800px) { .ikili { grid-template-columns: 1fr; } }
 </style>
@@ -43,7 +45,7 @@
 <body>
 <main>
   <h1>EşitDijital</h1>
-  <p class="not">Ders grafiğini yükle. Kırmızı-yeşil renk körlüğünde karışan renkleri, ayırt edebileceğin renklere çevirelim.</p>
+  <p class="not">Ders görselini yükle. Kırmızı-yeşil renk körlüğünde karışan renkleri, ayırt edebileceğin renklere çevirelim. Yetmezse yapay zekâ neyin nerede olduğunu anlatsın.</p>
   <div class="yukle">
     <label class="dosya">Görsel veya PDF seç
       <input type="file" id="dosya" accept=".png,.jpg,.jpeg,.pdf">
@@ -142,13 +144,24 @@ function yorumGoster(kutu, y, s) {
     kutu.append(p);
     return;
   }
-  const baslik = oge("h2", y.baslik || "Grafiğin açıklaması");
+  const baslik = oge("h2", y.baslik || "Görselin açıklaması");
   if (y.onbellekten) {
     const etiket = oge("span", "önbellekten");
     etiket.className = "etiket";
     baslik.append(etiket);
   }
   kutu.replaceChildren(baslik, oge("p", y.aciklama + (y.aciklama_kontrol_gerekli ? KONTROL : "")));
+  if (y.ogeler.length) {
+    const ul = oge("ul");
+    ul.className = "ogeler";
+    for (const o of y.ogeler) {
+      const r = s.renkler[o.renk_no];
+      const li = oge("li", oge("strong", o.yer ? `${o.yer}: ` : ""), o.ne, o.kontrol_gerekli ? KONTROL : "");
+      if (r) li.append(" (", renk(r.yeni || r), ")");
+      ul.append(li);
+    }
+    kutu.append(oge("h4", "Görselde ne nerede?"), ul);
+  }
   if (y.grafik_sayisi > 1) {
     const p = oge("p", `⚠ Bu görselde ${y.grafik_sayisi} ayrı grafik var. Yapay zekâ değerleri yalnızca tek grafikte okuyor; her grafiği ayrı görsel olarak yükle.`);
     p.className = "hata";
@@ -183,7 +196,7 @@ function yorumGoster(kutu, y, s) {
     sarma.className = "tablo";
     kutu.append(oge("h4", "Yapay zekânın okuduğu değerler"), sarma);
   }
-  const not = oge("p", "Bu bölümü yapay zekâ yazdı, hata yapabilir. Önemli değerleri grafikten kontrol et.");
+  const not = oge("p", "Bu bölümü yapay zekâ yazdı, hata yapabilir. Önemli bilgileri görselden kontrol et.");
   not.className = "not";
   kutu.append(not);
 }
@@ -201,8 +214,9 @@ function yapayZekaKutusu(s) {
     let y;
     try {
       const form = new FormData();
-      form.append("dosya", await (await fetch(s.orijinal)).blob(), "sayfa.png");
-      form.append("renkler", JSON.stringify(s.renkler));
+      // Öğrencinin gördüğü görsel gider: yapay zekânın söylediği renkler ekrandakiyle aynı olsun
+      form.append("dosya", await (await fetch(s.duzeltilmis)).blob(), "sayfa.png");
+      form.append("renkler", JSON.stringify(s.renkler.map((r) => r.yeni || r)));
       const cevap = await fetch("/api/acikla", { method: "POST", body: form });
       if (!cevap.ok) throw new Error();
       y = await cevap.json();
@@ -213,12 +227,15 @@ function yapayZekaKutusu(s) {
     dugme.textContent = "Yapay zekâ ile açıkla";
     yorumGoster(kutu, y, s);
   });
-  if (s.durum === "duzeltilemez" || s.durum === "uyari") {
-    kutu.append(
-      oge("h2", s.durum === "uyari" ? "Emin olmadığın yeri yapay zekâ anlatabilir" : "Renklerini düzeltemedik, ama yapay zekâ sana anlatabilir"),
-      oge("p", "Yapay zekâ görselde ne olduğunu renk adı kullanmadan, sade Türkçe ile yazar."));
-    dugme.className = "dosya";
-  }
+  const basliklar = {
+    duzeltilemez: "Renklerini düzeltemedik, ama yapay zekâ sana anlatabilir",
+    uyari: "Emin olmadığın yeri yapay zekâ anlatabilir",
+    duzeltildi: "Hâlâ anlaşılmayan bir yer mi var?",
+    sorun_yok: "Görseli anlamakta zorlandın mı?",
+  };
+  kutu.append(oge("h2", basliklar[s.durum]),
+    oge("p", "Yapay zekâ görselde neyin nerede olduğunu ve renklerin neyi ayırdığını sade Türkçe ile yazar."));
+  if (s.durum === "duzeltilemez" || s.durum === "uyari") dugme.className = "dosya";
   kutu.append(dugme, not);
   return kutu;
 }
