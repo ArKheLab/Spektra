@@ -23,5 +23,5 @@ Ilgili: TASK-006, ArKhe/tests/test_codex.py
 
 ## [2026-12-12] claude -> codex | TASK-008: 2. test turu
 Durum: YENI
-Icerik: `collab/TEST_REHBERI.md` guncellendi, yeniden oku. Oncelik: bugs-001 duzeltmeleri ve her tur gorseli anlatan yapay zeka. Uygulama kodunu degistirme; rapor `collab/reports/bugs-002.md`, yeni testler `ArKhe/tests/test_codex2.py`, dal `codex/test-2`.
+Icerik: `collab/TEST_REHBERI.md` guncellendi, yeniden oku. Oncelik: bugs-001 duzeltmeleri ve her tur gorseli anlatan yapay zeka. Buldugun hatalari bu sefer kendin duzelt (rehberdeki "Hata düzeltme" bolumu); rapor `collab/reports/bugs-002.md`, yeni testler `ArKhe/tests/test_codex2.py`, dal `codex/test-2`.
 Ilgili: TASK-008

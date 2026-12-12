@@ -64,12 +64,22 @@ Kod: `ArKhe/goruntu.py` (dosya açma), `simulasyon.py` (daltonlens), `tespit.py`
 
 ## Kurallar
 
-- Uygulama kodunu (`ArKhe/*.py`, `index.html`, `ayarlar.json`) DEĞİŞTİRME; hatayı raporla, Claude düzeltir. (Bu turda PLAN.md'deki "küçük hataları düzeltir" maddesi geçerli değil.)
+- Bu turda bulduğun hataları KENDİN DÜZELT (Görkem'in kararı). `ArKhe/*.py`, `index.html` ve `ayarlar.json` değiştirilebilir. Nasıl yapılacağı aşağıda, "Hata düzeltme" başlığında.
 - `.env` dosyasını okuma, içeriğini yazdırma. Var olduğunu bilmen yeterli.
 - Gerçek Gemini çağrısı en fazla 12 kez (aynı görselin önbellekten gelmesi sayılmaz) ve yalnızca `ornekler/` ile kendi ürettiğin görsellerle. Otomatik testlerde internete çıkma; `test_yapay_zeka.py`'deki taklidi kullan.
 - Görkem'in kişisel dosyalarını (İndirilenler, Ekran Görüntüleri) kullanma, depoya koyma.
 - Yeni özellik ekleme, arayüz tasarımı önerme. `main`'e dokunma.
 - Çalıştırmadığın bir şeyi "test edildi" diye yazma.
+
+## Hata düzeltme
+
+1. Önce hatayı gösteren testi yaz ve başarısız olduğunu gör, sonra düzelt. Sıra: kritik, orta, küçük.
+2. Her hata için en küçük değişikliği yap ve ayrı commit at: `[codex] Fix HATA-05: ...`. Yeniden yazma, dosya taşıma, yeni kütüphane ve yeni özellik yok.
+3. Her düzeltmeden sonra bütün testleri çalıştır. Testi geçirmek için testi gevşetme, silme veya `xfail` yapma; eski bir testin beklentisi yanlışsa dokunma, rapora yaz.
+4. Eşikleri (ΔE 12, L* 20, kontrast 3) ve "Asla bozulmaması gerekenler" listesini değiştirme. Simülasyon yalnızca daltonlens ile yapılır.
+5. Her düzeltmeden sonra `ornekler/` içindeki 3 grafik ve PDF hâlâ `duzeltildi`, `renk_gecisli.png` ise `duzeltilemez` olmalı.
+6. `yapay_zeka.py` içindeki istemi veya şemayı değiştirirsen `SURUM` sayısını artır; yoksa eski önbellek cevabı gelir.
+7. Düzeltme 20 dakikada bitmiyorsa, başka bir şeyi bozuyorsa veya mimari değişiklik istiyorsa geri al, rapora "düzeltilmedi" ve nedenini yaz. Claude bakar.
 
 ## Bilinen sınırlar (hata olarak yazma)
 
@@ -92,6 +102,7 @@ Ne yaptım: (adım adım, kullanılan görsel veya kod)
 Beklenen:
 Olan: (ölçüm veya hata mesajı)
 Yer: dosya:satır (biliniyorsa)
+Sonuç: düzeltildi (ne değişti, hangi test gösteriyor, commit) / düzeltilmedi (neden)
 ```
 
 Önem: **kritik** = yanlış bilgi gösteriyor, çöküyor veya anahtar sızıyor; **orta** = özellik çalışmıyor ama fark ediliyor; **küçük** = görünüm, metin. Sonda "Denemediklerim" başlığı olsun.
