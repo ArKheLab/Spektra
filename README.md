@@ -8,11 +8,12 @@ Kırmızı-yeşil renk körü üniversite öğrencileri için ders materyali asi
 - **Karışan renkleri bulma:** Ana renkler K-Means (makine öğrenmesi) ile gruplanır, kırmızı ve yeşil körlüğü simülasyonunda birbirine yaklaşan çiftler ölçülür.
 - **Düzeltme:** Yalnızca karışan renkler, ayırt edilebilen renklere çevrilir. Sonuç yeniden ölçülür; renkler hâlâ karışıyorsa uyarı çıkar.
 - **Rapor:** Renk farkı, siyah-beyaz baskı için parlaklık farkı ve zeminle kontrast.
+- **Karşılaştırma:** Yan yana veya sürgüyle.
 - **Siyah-beyaz önizleme** ve düzeltilmiş görseli **PNG olarak indirme** (PDF'te her sayfa ayrı).
-- **Yapay zekâ ile açıklama (isteğe bağlı):** Grafik, şema, harita veya fotoğrafta neyin nerede olduğunu Türkçe anlatır. Tek grafikte değerleri tabloya döker; görselde yazılı olmayan, eksenden okunan değerler "kontrol et" işareti taşır.
+- **Yapay zekâ ile açıklama (isteğe bağlı):** Grafik, şema, harita veya fotoğrafta neyin nerede olduğunu Türkçe anlatır. Tek grafikte değerleri tabloya döker; görselde yazılı olmayan, eksenden okunan değerler "kontrol et" işareti taşır. Açıklama sesli dinlenebilir, kopyalanabilir; değerler CSV olarak indirilebilir.
 - **Renk geçişli görseller** (3B yüzey, ısı haritası, fotoğraf) değiştirilmez, uyarı verilir. Yapay zekâ bunları da anlatabilir.
 
-![Solda orijinal kırmızı-yeşil grafik, sağda düzeltilmiş hali](collab/reports/rapor.png)
+![Solda orijinal kırmızı-yeşil grafik, sağda düzeltilmiş hali, altta rapor ve yapay zekâ açıklaması](collab/reports/arayuz.png)
 
 ## Çalıştırma
 
@@ -24,7 +25,9 @@ python -m venv .venv
 .venv\Scripts\python -m uvicorn ArKhe.sunucu:app
 ```
 
-Tarayıcıda http://127.0.0.1:8000 adresini açın. Testler: `.venv\Scripts\python -m pytest`
+Tarayıcıda http://127.0.0.1:8000 adresini açın. Önceki sade arayüz http://127.0.0.1:8000/eski adresindedir. Testler: `.venv\Scripts\python -m pytest`
+
+Derlenmiş arayüz `ArKhe/arayuz/` klasöründe hazırdır, çalıştırmak için Node gerekmez.
 
 ### Yapay zekâ anahtarı (isteğe bağlı)
 
@@ -59,6 +62,7 @@ Renk simülasyonu [daltonlens](https://pypi.org/project/daltonlens/) kütüphane
 
 - Renk düzeltme bilgisayarınızda yapılır. Dosya yüklemek dışarıya hiçbir şey göndermez.
 - Yalnızca "Yapay zekâ ile açıkla" düğmesine basınca o sayfanın görseli ve ölçülen renklerin listesi Google'ın Gemini servisine gider. Kişisel bilgi içeren görsellerde bu düğmeyi kullanmayın.
+- "Dinle" düğmesi tarayıcının ses özelliğini kullanır. Bilgisayarda Türkçe ses yüklü değilse bazı tarayıcılar açıklama metnini kendi çevrimiçi ses servisine gönderebilir.
 - Yüklenen görseller uygulama tarafından saklanmaz. Yapay zekânın yazdığı cevaplar, aynı görsel yeniden sorulmasın diye bilgisayarınızdaki `.cache/` klasöründe tutulur; silebilirsiniz.
 
 ## Kapsam ve bilinen sınırlar
@@ -76,5 +80,15 @@ Renk simülasyonu [daltonlens](https://pypi.org/project/daltonlens/) kütüphane
 `ornekler/` klasöründeki grafiklerin bütün verileri **temsilidir**, gerçek ölçüm değildir.
 
 ## Geliştirme
+
+Arayüzün kaynağı `frontend/` klasöründedir (React, Vite, Tailwind). Değiştirdikten sonra yeniden derleyin (Node 22 ile denendi):
+
+```powershell
+cd frontend
+npm ci
+npm run build
+```
+
+Komut tip kontrolü yapar ve sonucu `ArKhe/arayuz/` klasörüne yazar; bu klasör de commit edilir.
 
 Plan: [collab/PROJE.md](collab/PROJE.md) · Görevler: [collab/TASKS.md](collab/TASKS.md)

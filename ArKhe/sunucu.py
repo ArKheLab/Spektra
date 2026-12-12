@@ -5,6 +5,7 @@
 import base64
 import io
 import json
+import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -21,6 +22,9 @@ EN_FAZLA_BOYUT = 20 * 1024 * 1024
 
 app = FastAPI(title="EşitDijital")
 app.mount("/ornekler", StaticFiles(directory=KOK.parent / "ornekler"), name="ornekler")
+# Arayüz frontend/ klasöründen derlenir. Bazı Windows ayarlarında .js yanlış türle sunulur, tarayıcı çalıştırmaz.
+mimetypes.add_type("text/javascript", ".js")
+app.mount("/assets", StaticFiles(directory=KOK / "arayuz" / "assets"), name="assets")
 
 
 def png_adresi(rgb) -> str:
@@ -31,6 +35,11 @@ def png_adresi(rgb) -> str:
 
 @app.get("/")
 def ana_sayfa():
+    return FileResponse(KOK / "arayuz" / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/eski")
+def eski_arayuz():
     return FileResponse(KOK / "index.html")
 
 

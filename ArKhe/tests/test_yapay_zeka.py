@@ -144,7 +144,7 @@ def test_istemde_ekrandaki_renkler_yazar(gemini):
 
 
 def test_sayfa_duzeltilmis_gorseli_gonderir():
-    html = TestClient(app).get("/").text
+    html = TestClient(app).get("/eski").text
     assert "fetch(s.duzeltilmis)" in html and "fetch(s.orijinal)" not in html
 
 
