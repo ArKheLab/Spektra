@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EşitDijital</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; color: #1b1f24; background: #f4f5f7; }
+  main { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  h1 { margin: 0; font-size: 28px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; }
+  h3 { font-size: 15px; margin: 0; padding: 10px 14px; border-bottom: 1px solid #d5d9de; }
+  .yukle { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0; }
+  button, .dosya { font: inherit; padding: 8px 14px; border: 1px solid #0072b2; border-radius: 6px; background: #fff; color: #005a8c; cursor: pointer; }
+  .dosya { background: #0072b2; color: #fff; }
+  .dosya:focus-within, button:focus-visible { outline: 3px solid #e69f00; outline-offset: 2px; }
+  .dosya input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel { background: #fff; border: 1px solid #d5d9de; border-radius: 8px; overflow: hidden; }
+  .panel img { display: block; width: 100%; height: auto; }
+  .not { color: #555d66; }
+  .hata { font-weight: 600; border-left: 5px solid #d55e00; padding: 8px 12px; background: #fff; }
+  @media (max-width: 800px) { .ikili { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>EşitDijital</h1>
+  <p class="not">Ders grafiğini yükle, kırmızı-yeşil renk körü (deuteranopia) gözüyle nasıl göründüğünü gör.</p>
+  <div class="yukle">
+    <label class="dosya">Görsel veya PDF seç
+      <input type="file" id="dosya" accept=".png,.jpg,.jpeg,.pdf">
+    </label>
+    <span class="not">veya örnek dene:</span>
+    <button data-ornek="kampus_elektrik.png">Çubuk grafik</button>
+    <button data-ornek="deney_sicaklik.png">Çizgi grafik</button>
+    <button data-ornek="ulasim_pasta.png">Pasta grafik</button>
+    <button data-ornek="ders_notu.pdf">2 sayfalık PDF</button>
+  </div>
+  <p id="durum" role="status"></p>
+  <div id="sonuc"></div>
+</main>
+<script>
+const durum = document.getElementById("durum");
+const sonuc = document.getElementById("sonuc");
+let sonIstek = 0;
+
+function mesaj(metin, hata = false) {
+  durum.textContent = metin;
+  durum.className = hata ? "hata" : "not";
+}
+
+function panel(baslik, src) {
+  const kutu = document.createElement("div");
+  kutu.className = "panel";
+  const h = document.createElement("h3");
+  h.textContent = baslik;
+  const img = document.createElement("img");
+  img.src = src;
+  img.alt = baslik;
+  kutu.append(h, img);
+  return kutu;
+}
+
+async function yukle(dosyaAl) {
+  const istek = ++sonIstek;  // yeni dosya seçilirse eski cevap ekrana yazılmaz
+  sonuc.replaceChildren();
+  mesaj("İşleniyor…");
+  try {
+    const dosya = await dosyaAl();
+    const form = new FormData();
+    form.append("dosya", dosya);
+    const cevap = await fetch("/api/yukle", { method: "POST", body: form });
+    const veri = await cevap.json().catch(() => ({}));
+    if (istek !== sonIstek) return;
+    if (!cevap.ok) {
+      mesaj(typeof veri.detail === "string" ? veri.detail : "Dosya işlenemedi.", true);
+      return;
+    }
+    mesaj(`${dosya.name}: ${veri.sayfalar.length} sayfa`);
+    for (const s of veri.sayfalar) {
+      if (veri.sayfalar.length > 1) {
+        const h = document.createElement("h2");
+        h.textContent = `Sayfa ${s.no}`;
+        sonuc.append(h);
+      }
+      const ikili = document.createElement("div");
+      ikili.className = "ikili";
+      ikili.append(panel("Orijinal", s.orijinal), panel("Renk körü gözüyle (simülasyon)", s.simulasyon));
+      sonuc.append(ikili);
+    }
+  } catch {
+    if (istek === sonIstek) mesaj("Sunucuya ulaşılamadı. Uygulamanın çalıştığından emin olun.", true);
+  }
+}
+
+async function ornekAl(ad) {
+  const cevap = await fetch("/ornekler/" + encodeURIComponent(ad));
+  if (!cevap.ok) throw new Error("örnek yok");
+  return new File([await cevap.blob()], ad);
+}
+
+document.getElementById("dosya").addEventListener("change", (e) => {
+  const dosya = e.target.files[0];
+  if (dosya) yukle(async () => dosya);
+  e.target.value = "";
+});
+for (const b of document.querySelectorAll("[data-ornek]"))
+  b.addEventListener("click", () => yukle(() => ornekAl(b.dataset.ornek)));
+
+// Adres sonuna #kampus_elektrik.png yazılırsa o örnek doğrudan açılır
+if (location.hash.length > 1) yukle(() => ornekAl(decodeURIComponent(location.hash.slice(1))));
+</script>
+</body>
+</html>

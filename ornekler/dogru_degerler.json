@@ -1,0 +1,116 @@
+{
+  "not": "Temsili veridir, gerçek ölçüm değildir.",
+  "grafikler": [
+    {
+      "dosya": "kampus_elektrik.png",
+      "tur": "cubuk",
+      "baslik": "Örnek kampüs aylık elektrik tüketimi (kWh)",
+      "birim": "kWh",
+      "kategoriler": [
+        "Ocak",
+        "Şubat",
+        "Mart",
+        "Nisan",
+        "Mayıs",
+        "Haziran"
+      ],
+      "seriler": [
+        {
+          "ad": "Derslikler",
+          "renk": "#d62728",
+          "degerler": [
+            420,
+            390,
+            360,
+            310,
+            280,
+            190
+          ]
+        },
+        {
+          "ad": "Laboratuvarlar",
+          "renk": "#2ca02c",
+          "degerler": [
+            350,
+            410,
+            330,
+            340,
+            250,
+            230
+          ]
+        }
+      ]
+    },
+    {
+      "dosya": "deney_sicaklik.png",
+      "tur": "cizgi",
+      "baslik": "Örnek deney: sıvıların soğuması (°C)",
+      "birim": "°C",
+      "kategoriler": [
+        "0 dk",
+        "5 dk",
+        "10 dk",
+        "15 dk",
+        "20 dk",
+        "25 dk"
+      ],
+      "seriler": [
+        {
+          "ad": "A sıvısı",
+          "renk": "#d62728",
+          "degerler": [
+            90,
+            74,
+            61,
+            51,
+            43,
+            37
+          ]
+        },
+        {
+          "ad": "B sıvısı",
+          "renk": "#2ca02c",
+          "degerler": [
+            82,
+            70,
+            64,
+            58,
+            53,
+            49
+          ]
+        }
+      ]
+    },
+    {
+      "dosya": "ulasim_pasta.png",
+      "tur": "pasta",
+      "baslik": "Örnek anket: okula ulaşım (%)",
+      "birim": "%",
+      "kategoriler": [
+        "Otobüs",
+        "Yürüyerek",
+        "Bisiklet"
+      ],
+      "renkler": [
+        "#d62728",
+        "#2ca02c",
+        "#1f77b4"
+      ],
+      "degerler": [
+        45,
+        35,
+        20
+      ]
+    }
+  ],
+  "renk_gecisli": [
+    "renk_gecisli.png"
+  ],
+  "pdf": {
+    "dosya": "ders_notu.pdf",
+    "sayfalar": [
+      "kampus_elektrik.png",
+      "deney_sicaklik.png"
+    ]
+  }
+}

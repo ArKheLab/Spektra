@@ -5,7 +5,7 @@ Son guncelleme: 2026-12-12. Ayrintilar: `PROJE.md`. Kontrol gecmeden sonraki asa
 
 | ID | Gorev | Sahip | Durum | Kontrol / not |
 |----|-------|-------|-------|---------------|
-| TASK-001 | Asama 1: ornek dosyalar, yukleme (gorsel + PDF), kucultme, simulasyon, sol/sag iskelet | Claude | TODO | Kirmizi/yesil benzesiyor, gri testi geciyor |
+| TASK-001 | Asama 1: ornek dosyalar, yukleme (gorsel + PDF), kucultme, simulasyon, sol/sag iskelet | Claude | REVIEW | Kontrol gecti: kirmizi/yesil farki 71,8 -> 5,0; gri en fazla 0,40 (< 0,5); 16 test. Ekran: `reports/asama1.png`. Sag panel Asama 3'e kadar simulasyonu gosterir |
 | TASK-002 | Asama 2: K-Means, karisan cift raporu, renk gecisi uyarisi | Claude | TODO | Sade grafikte ciftler bulunuyor, gradyanda uyari cikiyor |
 | TASK-003 | Asama 3: Okabe-Ito boyama, tekrar simulasyonla dogrulama | Claude | TODO | Seriler ayirt ediliyor; calisan surum commit edilir |
 | TASK-004 | Asama 4: Gemini, JSON semasi, aciklama, deger tablosu, onbellek, cokmeme | Claude | TODO | Orneklerde aciklama dogru; API anahtari gerekli, henuz yok |

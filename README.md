@@ -2,7 +2,21 @@
 
 Kırmızı-yeşil renk körü üniversite öğrencileri için ders materyali asistanı. Öğrenci bir görsel veya PDF yükler; sistem ayırt edilemeyen renkleri bulur ve okunabilir hale getirir. Solda orijinal, sağda düzeltilmiş hali görünür.
 
-> **Durum:** Geliştirme aşamasında. Henüz çalışan bir sürüm yok; aşağıdakiler hedeflenen özelliklerdir.
+> **Durum:** Geliştirme aşamasında. Şu an çalışan: görsel/PDF yükleme ve deuteranopia simülasyonu. Renk tespiti, düzeltme ve yapay zekâ henüz yok; aşağıdaki akış hedeflenen halidir.
+
+![Solda orijinal grafik, sağda renk körü gözüyle simülasyonu](collab/reports/asama1.png)
+
+## Çalıştırma
+
+Python 3.13 ile, proje klasöründe (Windows PowerShell):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn ArKhe.sunucu:app
+```
+
+Tarayıcıda http://127.0.0.1:8000 adresini açın. Testler: `.venv\Scripts\python -m pytest`
 
 ## Nasıl çalışacak
 
@@ -26,7 +40,7 @@ Yapay zekâ servisi kullanılamazsa tespit, simülasyon ve düzeltme onsuz çal�
 
 ## Örnek veriler
 
-`ornekler/` klasörüne eklenecek grafiklerdeki bütün veriler **temsilidir**, gerçek ölçüm değildir.
+`ornekler/` klasöründeki grafiklerin bütün verileri **temsilidir**, gerçek ölçüm değildir.
 
 ## Geliştirme
 
