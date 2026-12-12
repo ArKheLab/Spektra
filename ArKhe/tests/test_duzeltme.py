@@ -150,6 +150,27 @@ def test_yeni_renkler_soluk_degil_ve_adlari_farkli():
         adlar = [d["yeni"]["ad"] for d in s["degisimler"]]
         assert len(set(adlar)) == len(adlar)
 
+def test_yumusak_ince_cizgiler_bej_cerceve():
+    """Gerçek ders notu ekran görüntüsü gibi: bej çerçeve, küçültülmüş ince kırmızı/yeşil/mavi eğriler."""
+    from PIL import Image, ImageDraw
+
+    b = Image.new("RGB", (1800, 1200), (227, 218, 203))
+    c = ImageDraw.Draw(b)
+    c.rectangle((200, 60, 1700, 1050), fill="white")
+    for k, renk in enumerate(((205, 18, 18), (16, 110, 18), (22, 22, 205))):
+        c.line([(300 + x, 150 + k * 130 + x * x / 2600) for x in range(0, 1200, 10)], fill=renk, width=5)
+    c.line((1000, 250, 1200, 250), fill=(16, 110, 18), width=2)  # hiçbir pikseli dolgun olmayan ok
+    once = np.array(b.resize((600, 400), Image.LANCZOS))
+    s = duzelt(once)
+    assert s["durum"] == "duzeltildi"
+    assert {d["eski"]["ad"] for d in s["degisimler"]} == {"kırmızı", "koyu yeşil"}
+    y = s["gorsel"].astype(int)  # hiçbir yerde yeşil veya kırmızı kalıntı yok
+    assert ((y[..., 1] - y[..., 0] > 40) & (abs(y[..., 0] - y[..., 2]) < 15)).sum() == 0
+    assert ((y[..., 0] - y[..., 1] > 60) & (abs(y[..., 1] - y[..., 2]) < 20)).sum() == 0
+    cerceve = np.s_[:15, :]
+    assert (s["gorsel"][cerceve] == once[cerceve]).all()
+
+
 def test_soluk_zemin_gecisi_ve_hafif_doku_duzeltmeyi_engellemiyor():
     duz = cubuklar(KIRMIZI, YESIL).astype(float)
     zemin = (duz == 255).all(2)

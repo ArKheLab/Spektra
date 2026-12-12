@@ -24,6 +24,7 @@ class Grup:
     renk: np.ndarray  # RGB, uint8
     notr: bool
     piksel: int
+    yumusak: bool = False  # yumusak_cizgiler ile bulundu: dolgun rengi görselde az, soluk tonları çok
 
 
 def notr_mu(rgb) -> np.ndarray:
@@ -174,6 +175,44 @@ def renk_gruplari(rgb: np.ndarray, maske=None, bilinen: list[Grup] = ()) -> list
                 renk = _ince_rengi(renk, zemin, pikseller)
             renk = np.round(renk).astype(np.uint8)
             gruplar.append(Grup(renk, bool(notr_mu(renk)), int(sayi[uye].sum())))
+    return gruplar
+
+
+def yumusak_cizgiler(rgb: np.ndarray, maske: np.ndarray, zemin, bilinen: list[Grup]) -> list[Grup]:
+    """Kenarı yumuşatılmış çok ince çizgiler: hemen her pikseli zeminle farklı oranda karışmıştır.
+
+    Karışım oranı değişse de zeminden uzaklaşma yönü aynı kalır; pikseller bu yöne göre gruplanır.
+    """
+    zemin = np.asarray(zemin, float)
+    fark = rgb.astype(float) - zemin
+    boy = np.linalg.norm(fark, axis=2)
+    aday = maske & (np.ptp(rgb.astype(np.int16), axis=2) > 60) & (boy > 60)
+    yon = fark / np.maximum(boy, 1)[..., None]
+    en_az = max(40, 0.05 * aday.sum())
+    gruplar = []
+    while aday.sum() >= en_az:
+        kutu, ters, sayi = np.unique(np.round(yon[aday] * 8).astype(int), axis=0, return_inverse=True, return_counts=True)
+        merkez = yon[aday][ters.ravel() == sayi.argmax()].mean(0)
+        for _ in range(3):  # merkezi üyelerinin ortalamasına oturt
+            merkez = merkez / np.linalg.norm(merkez)
+            uye = aday & (yon @ merkez > 0.97)
+            if not uye.any():
+                break
+            merkez = yon[uye].mean(0)
+        if not uye.any():
+            break
+        aday &= ~uye
+        if uye.sum() < en_az:
+            continue
+        # Yazıların renkli kenar pikselleri kısa kalır; gerçek bir çizginin en az bir uzun parçası olmalı
+        parcalar, _ = label(uye, np.ones((3, 3)))
+        if max(max(s.stop - s.start for s in dilim) for dilim in find_objects(parcalar)) < 20:
+            continue
+        dolgun = uye & (boy >= np.percentile(boy[uye], 80))
+        renk = np.round(np.median(rgb[dolgun], axis=0)).astype(np.uint8)
+        if notr_mu(renk) or any(renk_farki(renk, g.renk) < 2 * AYNI_RENK for g in [*bilinen, *gruplar]):
+            continue
+        gruplar.append(Grup(renk, False, int(uye.sum()), True))
     return gruplar
 
 

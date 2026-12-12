@@ -9,6 +9,7 @@ from skimage.color import lab2rgb, rgb2lab
 from .simulasyon import renk_farki
 from .tespit import (
     EN_FAZLA_RENK, KARISMA_ESIGI, Grup, en_kotu_fark, gecis_var_mi, karisan_ciftler, notr_mu, renk_gruplari,
+    yumusak_cizgiler,
 )
 
 OKABE_ITO = {
@@ -197,6 +198,13 @@ def _boya(rgb, gruplar, hedefler):
     ys, xs = np.nonzero(bos)
     if not len(ys):
         return sonuc, bos  # bütün renkli pikseller ana renklerden biri
+    zemin = _zemin(gruplar).astype(np.float32)
+    fark = rgb.astype(np.float32) - zemin
+    boy = np.maximum(np.linalg.norm(fark, axis=2), 1)
+    for i, g in enumerate(gruplar):
+        if g.yumusak:  # dolgun rengi hiç görünmeyen soluk çizgi ve yazılar da bu renkten sayılır
+            yon = merkez[i] - zemin
+            yakin[i] |= bos & (boy > 30) & (fark @ (yon / np.linalg.norm(yon)) > 0.95 * boy)
     cevre = np.stack([maximum_filter(y, 5)[ys, xs] for y in yakin])
     cevre[-2:] = True
     p = a[ys, xs].astype(np.float32)
@@ -280,8 +288,13 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
         for g in gruplar:
             if not g.notr:
                 bilinen |= np.abs(rgb.astype(np.int16) - g.renk.astype(np.int16)).max(2) <= 12
-        gruplar += renk_gruplari(rgb, bilinmeyen & ~maximum_filter(bilinen, 7), gruplar)
+        kenar = maximum_filter(bilinen, 7)
+        gruplar += renk_gruplari(rgb, bilinmeyen & ~kenar, gruplar)
         _, bilinmeyen = _boya(rgb, gruplar, {})
+        yeni = yumusak_cizgiler(rgb, bilinmeyen & ~kenar, _zemin(gruplar), gruplar)
+        if yeni:
+            gruplar += yeni
+            _, bilinmeyen = _boya(rgb, gruplar, {})
     if sum(not g.notr for g in gruplar) > EN_FAZLA_RENK:
         return bitir("duzeltilemez", "Bu görselde çok fazla renk var, güvenle düzeltemiyoruz. Orijinali değiştirmedik.")
     ciftler = karisan_ciftler(gruplar)
