@@ -7,6 +7,7 @@ import base64
 import hashlib
 import io
 import json
+import math
 import os
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,11 @@ KOK = Path(__file__).parent
 AYARLAR = KOK / "ayarlar.json"
 ENV = KOK.parent / ".env"
 ONBELLEK = KOK.parent / ".cache" / "yapay_zeka"
-SURUM = "10"  # istem veya şema değişince artır: eski önbellek kullanılmaz
+SURUM = "10"  # istem veya şema değişince artır: eski önbellek kullanılmaz (tek istisna: _eski_coklu_kayit)
+EN_FAZLA_GRAFIK = 8
+EN_KUCUK_KUTU = 40  # 0-1000 arası; daha dar veya basık kutu grafik değildir
+AYNI_KUTU = 0.5  # iki kutunun kesişimi / birleşimi: bu ve üstü aynı grafik sayılır
+KUTU_PAYI = 10  # 0-1000 arası; kenardaki yazı kesilmesin diye kutuya eklenir
 
 
 class Seri(BaseModel):
@@ -53,6 +58,7 @@ class Yorum(BaseModel):
     ogeler: list[Oge]
     seriler: list[Seri]
     degerler: list[Deger]
+    grafikler: Any = None  # bozuksa cevap reddedilmez, _kutular ayıklar; None: bu alan yokken yazılmış kayıt
 
 
 class YapayZekaHatasi(Exception):
@@ -74,6 +80,7 @@ SEMA = _nesne(
     degerler={"type": "ARRAY", "items": _nesne(
         seri=_METIN, kategori=_METIN, deger=_METIN, kaynak={"type": "STRING", "enum": ["yazili", "eksenden"]},
         kontrol_gerekli=_MANTIK)},
+    grafikler={"type": "ARRAY", "items": _nesne(baslik=_METIN, kutu={"type": "ARRAY", "items": {"type": "INTEGER"}})},
 )
 
 ISTEM = """Bu görsel bir üniversite ders materyalinden alındı: grafik, şema, harita, tablo,
@@ -92,6 +99,10 @@ Kurallar:
   ve arada nasıl değiştiğini söyle.
 - grafik_sayisi: görselde kaç ayrı grafik var (her birinin kendi ekseni veya pastası olur).
   Birden çoksa seriler ve degerler boş kalsın; aciklama hangi konularda grafikler olduğunu söylesin.
+- grafikler: yalnızca birden çok grafik varsa doldur, yoksa boş liste. Her grafik için bir madde, en fazla 8.
+  baslik: o grafiğin üzerinde yazan başlık, aynen; yoksa boş. kutu: [ymin, xmin, ymax, xmax], görselin
+  tamamına göre 0-1000 arası tam sayılar. Kutu o grafiğin başlığını, eksen yazılarını ve kendi lejantını
+  tamamen içersin, komşu grafiğe girmesin.
 - baslik: grafiğin üzerinde yazan başlık, aynen. Başlık yoksa veya birden çok grafik varsa boş bırak.
 - aciklama: en fazla 4 kısa cümle, sade Türkçe. Görsel neyi gösteriyor, göze çarpan sonuç ne,
   renkler neyi birbirinden ayırıyor? Verileri ve parçaları adlarıyla an.
@@ -177,6 +188,54 @@ def _gemini(png: bytes, istem: str, ayar: dict) -> str:
 SAGLAYICILAR = {"gemini": _gemini}
 
 
+def _kutular(ham: Any) -> list[dict]:
+    """Yapay zekânın verdiği grafik kutularından kullanılabilir olanlar; bozuk kutu yalnızca kendisi atılır."""
+    temiz = []
+    for g in ham if isinstance(ham, list) else []:
+        kutu = g.get("kutu") if isinstance(g, dict) else None
+        if not isinstance(kutu, list) or len(kutu) != 4:
+            continue
+        if not all(type(x) in (int, float) and math.isfinite(x) for x in kutu):
+            continue
+        y0, x0, y1, x1 = (min(1000, max(0, x)) for x in kutu)
+        if y1 - y0 < EN_KUCUK_KUTU or x1 - x0 < EN_KUCUK_KUTU:  # ters kutuda fark eksi çıkar
+            continue
+        if any(_ortusme([y0, x0, y1, x1], t["kutu"]) >= AYNI_KUTU for t in temiz):
+            continue
+        baslik = g.get("baslik")
+        temiz.append({"baslik": baslik.strip() if isinstance(baslik, str) else "", "kutu": [y0, x0, y1, x1]})
+    return temiz[:EN_FAZLA_GRAFIK]
+
+
+def _ortusme(a: list, b: list) -> float:
+    kesisim = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    return kesisim / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - kesisim)
+
+
+def _cevap(yorum: dict, onbellekten: bool) -> dict:
+    """Arayüze giden cevap. Kutular [x0, y0, x1, y1], 0-1 arası ve paylıdır.
+
+    Pay önbelleğe yazılmaz, yoksa kayıt her okunduğunda kutu biraz daha büyürdü.
+    """
+    grafikler = []
+    for g in yorum["grafikler"]:
+        y0, x0, y1, x1 = g["kutu"]
+        kutu = [max(0, x0 - KUTU_PAYI), max(0, y0 - KUTU_PAYI), min(1000, x1 + KUTU_PAYI), min(1000, y1 + KUTU_PAYI)]
+        grafikler.append({"baslik": g["baslik"], "kutu": [round(x / 1000, 4) for x in kutu]})
+    return {"durum": "hazir", "onbellekten": onbellekten, **yorum, "grafikler": grafikler}
+
+
+def _eski_coklu_kayit(metin: str) -> bool:
+    """Kayıt "grafikler" alanı yokken yazılmış ve çok grafikli mi?
+
+    SURUM artırılsaydı hazır demo açıklamaları da silinirdi. Tek grafikli eski kayıt hâlâ doğrudur; çok grafikli
+    olanda grafiklerin yeri eksiktir, yalnızca o yeniden sorulur. Alan varsa boş olsa bile sorulmaz: yapay zekâ
+    yerleri bulamamıştır, her açılışta yeniden istek göndermeyelim.
+    """
+    kayit = json.loads(metin)
+    return kayit.get("grafik_sayisi", 0) > 1 and kayit.get("grafikler") is None
+
+
 def _denetle(metin: str, renk_sayisi: int) -> dict:
     try:
         yorum = Yorum.model_validate_json(metin)
@@ -186,6 +245,7 @@ def _denetle(metin: str, renk_sayisi: int) -> dict:
         yorum.grafik_sayisi = 0
     if yorum.grafik_sayisi != 1:  # seri ve değer tablosu yalnızca tek grafikte gösterilir
         yorum.seriler, yorum.degerler = [], []
+    yorum.grafikler = _kutular(yorum.grafikler) if yorum.grafik_sayisi > 1 else []
     yorum.seriler = [s for s in yorum.seriler if s.ad.strip()]
     # "P1 = P1" gibi, adı tekrar eden satırlar değer değildir
     yorum.degerler = [d for d in yorum.degerler if d.deger.strip() not in ("", d.seri, d.kategori)]
@@ -213,7 +273,10 @@ def yorumla(rgb: np.ndarray, renkler: list[dict]) -> dict:
     ozet = hashlib.sha256(f"{SURUM}|{rgb.shape}|{liste}|".encode() + rgb.tobytes()).hexdigest()
     dosya = ONBELLEK / f"{ozet}.json"
     try:
-        return {"durum": "hazir", "onbellekten": True, **_denetle(dosya.read_text(encoding="utf-8"), len(renkler))}
+        metin = dosya.read_text(encoding="utf-8")
+        kayit = _denetle(metin, len(renkler))
+        if not _eski_coklu_kayit(metin):
+            return _cevap(kayit, onbellekten=True)
     except (OSError, ValueError, YapayZekaHatasi):
         pass  # kayıt yok veya bozuk: yeniden sorulur
     try:
@@ -231,4 +294,4 @@ def yorumla(rgb: np.ndarray, renkler: list[dict]) -> dict:
         dosya.write_text(json.dumps(yorum, ensure_ascii=False, indent=2), encoding="utf-8")
     except OSError:
         pass  # kaydedilemese de sonuç gösterilir
-    return {"durum": "hazir", "onbellekten": False, **yorum}
+    return _cevap(yorum, onbellekten=False)
