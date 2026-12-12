@@ -11,6 +11,8 @@ from .simulasyon import TURLER, renk_farki, simule_et
 GECIS_SINIRI = 0.05      # renkli alanların bu orandan fazlası renk geçişliyse görsel düzeltilmez
 COK_TONLU_ORANI = 0.1    # renkli alanların bu orandan fazlası ana renklere uymuyorsa görsel çok tonludur
 COK_TONLU_ALAN = 1500    # bu ölçüm için gereken en az renkli piksel
+IC_TON_ALANI = 300       # küçük 3B yüzeyde keskin dış kenarların uzağında kalan en küçük alan
+IC_TON_ORANI = 0.75      # sıkıştırılmış düz alanı reddetmemek için içte güçlü ton çeşitliliği aranır
 ALAN_DEGISIMI = 24       # bir alanda renk (0-255) bundan az değişiyorsa düz renk sayılır
 EN_FAZLA_RENK = 10       # bundan fazla ana renk varsa görsel sade sayılmaz
 AYNI_RENK = 6            # ΔE bundan küçükse aynı renk grubu
@@ -73,13 +75,26 @@ def gecis_var_mi(rgb: np.ndarray) -> bool:
 def cok_tonlu_mu(rgb: np.ndarray, gruplar) -> bool:
     """Renkli alanlar birkaç ana renkle açıklanamıyor mu? 3B yüzey ve ısı haritalarında sık kenarlar
     gecis_orani ölçümünü engeller; orada ton çokluğuna bakılır. Küçük alanda (ince çizgi) karar verilmez."""
-    alan = ~notr_mu(rgb) & _destekli(rgb, 6)
-    if alan.sum() < COK_TONLU_ALAN:
+    renkli = ~notr_mu(rgb)
+    renkli_sayisi = int(renkli.sum())
+    if renkli_sayisi < IC_TON_ALANI:
         return False
+    alan = renkli & _destekli(rgb, 6)
     aciklanan = np.zeros(alan.shape, bool)
     for g in gruplar:
         aciklanan |= np.abs(rgb.astype(np.int16) - g.renk.astype(np.int16)).max(2) <= 12
-    return bool((alan & ~aciklanan).sum() > COK_TONLU_ORANI * alan.sum())
+    alan_sayisi = alan.sum()
+    if alan_sayisi >= COK_TONLU_ALAN and (alan & ~aciklanan).sum() > COK_TONLU_ORANI * alan_sayisi:
+        return True
+    # Küçük yüzeylerde değişim o kadar hızlıdır ki birbirine benzeyen komşular az kalır.
+    # Dış kenardan uzak bölgeleri ayrı ölçerek ince çizgileri ve JPG kenarlarını dışarıda bırak.
+    ic = minimum_filter(renkli, size=7, mode="constant")
+    bolgeler, _ = label(ic)
+    sayi = np.bincount(bolgeler.ravel())[1:]
+    bilinmeyen = np.bincount(bolgeler[~aciklanan], minlength=sayi.size + 1)[1:]
+    # Düz grafiğin çevresindeki küçük sıkıştırma lekeleri tek başına geçiş değildir.
+    anlamli_alan = max(IC_TON_ALANI, GECIS_SINIRI * renkli_sayisi)
+    return bool(((sayi >= anlamli_alan) & (bilinmeyen > IC_TON_ORANI * sayi)).any())
 
 
 def _destekli(rgb, en_az):

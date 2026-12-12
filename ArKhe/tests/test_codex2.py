@@ -6,7 +6,8 @@ from PIL import Image, ImageDraw
 
 from ArKhe.duzeltme import kontrast
 from ArKhe.sunucu import app
-from test_codex import bloklar, coz, fark, kodla, yukle
+from test_codex import bloklar, coz, fark, grafik, kaydet_fig, kodla, yukle
+from matplotlib import pyplot as plt
 
 
 @pytest.mark.parametrize("duzeltilebilir_cift_var", [False, True])
@@ -68,3 +69,27 @@ def test_jpgde_kucuk_isaretler_karisirken_basari_verilmez(yari_cap, kalite):
     assert sayfa["durum"] == "uyari" or (
         sayfa["durum"] == "duzeltildi" and fark(sonuc[15, 30], sonuc[15, 60]) >= 12
     )
+
+
+@pytest.mark.parametrize("harita, kenar", [("coolwarm",148),("cividis",148),("cividis",255),("turbo",148),("turbo",255)])
+def test_kucuk_3b_yuzeyler_degistirilmez(harita, kenar):
+    fig = plt.figure(figsize=(2.5, 2.5), dpi=kenar / 2.5)
+    try:
+        ax = fig.add_subplot(projection="3d")
+        x, y = np.meshgrid(np.linspace(-2.5, 2.5, 82), np.linspace(-2.5, 2.5, 82))
+        ax.plot_surface(x, y, np.sin(x) * np.cos(y), cmap=harita, linewidth=0)
+        dosya = kodla(Image.fromarray(kaydet_fig(fig)))
+    finally:
+        plt.close(fig)
+    with TestClient(app) as istemci:
+        [sayfa] = yukle(istemci, dosya).json()["sayfalar"]
+    assert sayfa["durum"] == "duzeltilemez"
+    assert sayfa["orijinal"] == sayfa["duzeltilmis"]
+
+@pytest.mark.parametrize("tur", ["cubuk", "cizgi", "pasta", "dagilim", "kesikli", "ince"])
+@pytest.mark.parametrize("kalite", [30, 95])
+def test_iki_serili_duz_jpg_renk_gecisli_sayilmaz(tur, kalite):
+    veri = kodla(grafik(tur, 2), "JPEG", quality=kalite)
+    with TestClient(app) as istemci:
+        [sayfa] = yukle(istemci, veri, "duz.jpg").json()["sayfalar"]
+    assert sayfa["durum"] != "duzeltilemez"
