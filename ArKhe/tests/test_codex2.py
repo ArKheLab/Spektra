@@ -1,13 +1,17 @@
 """TASK-008: ikinci turun tekrarlanabilir hata denemeleri."""
+import json
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
+from ArKhe import yapay_zeka
 from ArKhe.duzeltme import kontrast
 from ArKhe.sunucu import app
 from test_codex import bloklar, coz, fark, grafik, kaydet_fig, kodla, yukle
 from matplotlib import pyplot as plt
+from test_yapay_zeka import SahteGemini, YORUM
 
 
 @pytest.mark.parametrize("duzeltilebilir_cift_var", [False, True])
@@ -109,3 +113,20 @@ def test_ince_jpg_cizgiler_karisirken_sorun_yok_denmez(kalite):
     sonra_renkler = [np.median(sonra[m], axis=0).astype(np.uint8) for m in cizgiler]
     assert fark(*once_renkler) < 12
     assert sayfa["durum"] == "uyari" or (sayfa["durum"] == "duzeltildi" and fark(*sonra_renkler) >= 12)
+
+
+def test_grafik_olmayan_yorumda_degerler_ve_seriler_gosterilmez(tmp_path, monkeypatch):
+    sahte = SahteGemini()
+    oge = {"yer":"Üstte","ne":"Giriş kutusu","renk_no":0,"kontrol_gerekli":False}
+    sahte.metin = json.dumps({**YORUM, "grafik_mi":False, "grafik_sayisi":0, "ogeler":[oge]})
+    monkeypatch.setattr(yapay_zeka.httpx, "post", sahte.post)
+    monkeypatch.setattr(yapay_zeka, "ONBELLEK", tmp_path)
+    monkeypatch.setenv("GEMINI_API_KEY", "taklit-anahtar")
+    with TestClient(app) as istemci:
+        cevap = istemci.post("/api/acikla", files={"dosya": ("sema.png", kodla(bloklar()))},
+                            data={"renkler": json.dumps([{"ad":"mavi","hex":"#0050d2"}])})
+    assert cevap.status_code == 200
+    sonuc = cevap.json()
+    assert sonuc["durum"] == "hazir"
+    assert sonuc["ogeler"] == [oge]
+    assert sonuc["seriler"] == sonuc["degerler"] == []

@@ -176,7 +176,9 @@ def _denetle(metin: str, renk_sayisi: int) -> dict:
         yorum = Yorum.model_validate_json(metin)
     except ValidationError as hata:
         raise YapayZekaHatasi("Yapay zekânın cevabı anlaşılamadı.") from hata
-    if yorum.grafik_sayisi > 1:  # denemelerde çok grafikli görselde değerler eksik ve yanlış okundu
+    if not yorum.grafik_mi:
+        yorum.grafik_sayisi = 0
+    if yorum.grafik_sayisi != 1:  # seri ve değer tablosu yalnızca tek grafikte gösterilir
         yorum.seriler, yorum.degerler = [], []
     yorum.seriler = [s for s in yorum.seriler if s.ad.strip()]
     # "P1 = P1" gibi, adı tekrar eden satırlar değer değildir
