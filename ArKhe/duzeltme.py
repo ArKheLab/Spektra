@@ -8,8 +8,8 @@ from skimage.color import lab2rgb, rgb2lab
 
 from .simulasyon import renk_farki
 from .tespit import (
-    AYNI_RENK, EN_FAZLA_RENK, KARISMA_ESIGI, Grup, cok_tonlu_mu, en_kotu_fark, gecis_var_mi, karisan_ciftler, notr_mu, renk_gruplari,
-    yazi_pikselleri, yumusak_cizgiler,
+    AYNI_RENK, EN_FAZLA_RENK, KARISMA_ESIGI, Grup, cok_tonlu_mu, en_buyuk, en_kotu_fark, gecis_var_mi, karisan_ciftler, notr_mu,
+    renk_gruplari, yazi_pikselleri, yumusak_cizgiler,
 )
 
 OKABE_ITO = {
@@ -125,7 +125,7 @@ def _cerceve_ici(rgb):
     if not notr_mu(rgb[0, 0]):
         return rgb
     a = rgb.astype(np.int16)
-    icerik = np.abs(a - a[0, 0]).max(2) > 12
+    icerik = en_buyuk(np.abs(a - a[0, 0])) > 12
     satirlar = np.flatnonzero(icerik.any(1))
     sutunlar = np.flatnonzero(icerik.any(0))
     if not satirlar.size or not sutunlar.size:
@@ -230,7 +230,7 @@ def _boya(rgb, gruplar, hedefler):
         kayma.append(np.zeros(3, np.float32))
 
     a = rgb.astype(np.int16)
-    yakin = np.stack([np.abs(a - np.round(m).astype(np.int16)).max(2) <= 12 for m in merkez])
+    yakin = np.stack([en_buyuk(np.abs(a - np.round(m).astype(np.int16))) <= 12 for m in merkez])
     renkli = ~notr_mu(rgb)
     sonuc = rgb.copy()
 
@@ -280,7 +280,7 @@ def _olculen_renkler(orijinal, duzeltilmis, gruplar):
     """Her grubun düzeltilmiş görselde gerçekten aldığı renk (ortanca)."""
     renkler = []
     for g in gruplar:
-        maske = np.abs(orijinal.astype(np.int16) - g.renk.astype(np.int16)).max(2) <= 12
+        maske = en_buyuk(np.abs(orijinal.astype(np.int16) - g.renk.astype(np.int16))) <= 12
         renkler.append(np.median(duzeltilmis[maske], axis=0).astype(np.uint8) if maske.any() else g.renk)
     return renkler
 
@@ -368,7 +368,7 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
         bilinen = np.zeros(rgb.shape[:2], bool)
         for g in gruplar:
             if not g.notr:
-                bilinen |= np.abs(rgb.astype(np.int16) - g.renk.astype(np.int16)).max(2) <= 12
+                bilinen |= en_buyuk(np.abs(rgb.astype(np.int16) - g.renk.astype(np.int16))) <= 12
         kenar = maximum_filter(bilinen, 7)
         gruplar += renk_gruplari(rgb, bilinmeyen & ~kenar, gruplar)
         _, bilinmeyen = _boya(rgb, gruplar, {})

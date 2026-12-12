@@ -33,13 +33,22 @@ class Grup:
     yumusak: bool = False  # yumusak_cizgiler ile bulundu: dolgun rengi görselde az, soluk tonları çok
 
 
+def en_buyuk(a) -> np.ndarray:
+    """Son eksendeki üç kanalın en büyüğü. a.max(-1) ile aynı sonuç, büyük görselde çok daha hızlı."""
+    return np.maximum(np.maximum(a[..., 0], a[..., 1]), a[..., 2])
+
+
+def en_kucuk(a) -> np.ndarray:
+    return np.minimum(np.minimum(a[..., 0], a[..., 1]), a[..., 2])
+
+
 def notr_mu(rgb) -> np.ndarray:
     rgb = np.asarray(rgb, np.int16)
-    return rgb.max(-1) - rgb.min(-1) < NOTR_SINIRI
+    return en_buyuk(rgb) - en_kucuk(rgb) < NOTR_SINIRI
 
 
 def _aralik(a, n):
-    return (maximum_filter(a, (n, n, 1)) - minimum_filter(a, (n, n, 1))).max(2)
+    return en_buyuk(maximum_filter(a, (n, n, 1)) - minimum_filter(a, (n, n, 1)))
 
 
 def gecis_orani(rgb: np.ndarray) -> float:
@@ -82,7 +91,7 @@ def cok_tonlu_mu(rgb: np.ndarray, gruplar) -> bool:
     alan = renkli & _destekli(rgb, 6)
     aciklanan = np.zeros(alan.shape, bool)
     for g in gruplar:
-        aciklanan |= np.abs(rgb.astype(np.int16) - g.renk.astype(np.int16)).max(2) <= 12
+        aciklanan |= en_buyuk(np.abs(rgb.astype(np.int16) - g.renk.astype(np.int16))) <= 12
     alan_sayisi = alan.sum()
     if alan_sayisi >= COK_TONLU_ALAN and (alan & ~aciklanan).sum() > COK_TONLU_ORANI * alan_sayisi:
         return True
@@ -106,7 +115,7 @@ def _destekli(rgb, en_az):
     for dy in (0, 1, 2):
         for dx in (0, 1, 2):
             if (dy, dx) != (1, 1):
-                say += np.abs(a[dy:dy + h, dx:dx + w] - orta).max(2) <= 10
+                say += en_buyuk(np.abs(a[dy:dy + h, dx:dx + w] - orta)) <= 10
     return say >= en_az
 
 
@@ -217,10 +226,11 @@ def yazi_pikselleri(rgb: np.ndarray) -> np.ndarray:
     götürür ve gri kalır. Gerçek renkli bir çizgide veya alanda götürmez.
     """
     h, w = rgb.shape[:2]
-    _, ilk, sayi = np.unique(rgb.reshape(-1, 3) >> 2, axis=0, return_index=True, return_counts=True)
+    q = rgb.reshape(-1, 3).astype(np.int32) >> 2
+    _, ilk, sayi = np.unique(q[:, 0] << 12 | q[:, 1] << 6 | q[:, 2], return_index=True, return_counts=True)
     zemin = rgb.reshape(-1, 3)[ilk[sayi.argmax()]].astype(float)
     fark = rgb - zemin
-    dolu = np.abs(fark).max(2) > 3
+    dolu = en_buyuk(np.abs(fark)) > 3
     parca, n = label(dolu, [[0, 0, 0], [1, 1, 1], [0, 0, 0]])  # her satırdaki kesintisiz parçalar
     if not n:
         return np.zeros((h, w), bool)
