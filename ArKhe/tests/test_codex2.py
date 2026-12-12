@@ -93,3 +93,19 @@ def test_iki_serili_duz_jpg_renk_gecisli_sayilmaz(tur, kalite):
     with TestClient(app) as istemci:
         [sayfa] = yukle(istemci, veri, "duz.jpg").json()["sayfalar"]
     assert sayfa["durum"] != "duzeltilemez"
+
+
+@pytest.mark.parametrize("kalite", [30,95])
+def test_ince_jpg_cizgiler_karisirken_sorun_yok_denmez(kalite):
+    resim = grafik("ince", 2)
+    pix = np.asarray(resim, dtype=float)
+    renkler = [(214, 39, 40), (44, 160, 44)]
+    uzakliklar = [np.linalg.norm(pix - renk, axis=2) for renk in renkler]
+    cizgiler = [r <= np.quantile(r[r < 70], .35) for r in uzakliklar]
+    with TestClient(app) as istemci:
+        [sayfa] = yukle(istemci, kodla(resim, "JPEG", quality=kalite), "ince.jpg").json()["sayfalar"]
+    once, sonra = [coz(sayfa[k]) for k in ("orijinal", "duzeltilmis")]
+    once_renkler = [np.median(once[m], axis=0).astype(np.uint8) for m in cizgiler]
+    sonra_renkler = [np.median(sonra[m], axis=0).astype(np.uint8) for m in cizgiler]
+    assert fark(*once_renkler) < 12
+    assert sayfa["durum"] == "uyari" or (sayfa["durum"] == "duzeltildi" and fark(*sonra_renkler) >= 12)

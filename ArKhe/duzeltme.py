@@ -384,9 +384,13 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
     # Gri de bir veriyi gösterebilir (pastadaki "Diğer" gibi); beyaz ve siyah zemin ve yazıdır
     renkli_no = [i for i, g in enumerate(gruplar) if not g.notr or renk_adi(g.renk) == "gri"]
     sonuc["renkler"] = [{"ad": renk_adi(gruplar[i].renk), "hex": _hex(gruplar[i].renk), "yeni": None} for i in renkli_no]
-    if not ciftler and bilinmeyen.sum() > EN_FAZLA_DOKUNULMAYAN * renkli_sayi:
-        return bitir("uyari", "Görseldeki bazı renkleri tanıyamadık, karışan renk olabilir. Dikkatli okuyun.")
     if not ciftler:
+        # JPEG sıkıştırması çok ince çizgilerin rengini nötr tonlara yaklaştırabilir.
+        if bilinmeyen.sum() > EN_FAZLA_DOKUNULMAYAN * renkli_sayi or (
+            not any(not g.notr for g in gruplar)
+            and yumusak_cizgiler(rgb, ~yazi, _zemin(gruplar), gruplar, en_az_doygunluk=35)
+        ):
+            return bitir("uyari", "Görseldeki bazı renkleri tanıyamadık, karışan renk olabilir. Dikkatli okuyun.")
         return bitir("sorun_yok", "Karışan renk bulunamadı, değişiklik gerekmedi.")
 
     degisecek = sorted({i for c in ciftler for i in c if not gruplar[i].notr and not gruplar[i].zemin})

@@ -235,7 +235,8 @@ def yazi_pikselleri(rgb: np.ndarray) -> np.ndarray:
     return yazi[parca] & renkli
 
 
-def yumusak_cizgiler(rgb: np.ndarray, maske: np.ndarray, zemin, bilinen: list[Grup]) -> list[Grup]:
+def yumusak_cizgiler(rgb: np.ndarray, maske: np.ndarray, zemin, bilinen: list[Grup],
+                    en_az_doygunluk: int = 60) -> list[Grup]:
     """Kenarı yumuşatılmış çok ince çizgiler: hemen her pikseli zeminle farklı oranda karışmıştır.
 
     Karışım oranı değişse de zeminden uzaklaşma yönü aynı kalır; pikseller bu yöne göre gruplanır.
@@ -243,7 +244,7 @@ def yumusak_cizgiler(rgb: np.ndarray, maske: np.ndarray, zemin, bilinen: list[Gr
     zemin = np.asarray(zemin, float)
     fark = rgb.astype(float) - zemin
     boy = np.linalg.norm(fark, axis=2)
-    aday = maske & (np.ptp(rgb.astype(np.int16), axis=2) > 60) & (boy > 60)
+    aday = maske & (np.ptp(rgb.astype(np.int16), axis=2) > en_az_doygunluk) & (boy > 60)
     yon = fark / np.maximum(boy, 1)[..., None]
     en_az = max(40, 0.05 * aday.sum())
     gruplar = []
