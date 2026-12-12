@@ -14,7 +14,8 @@
   .yukle { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0; }
   button, .dosya { font: inherit; padding: 8px 14px; border: 1px solid #0072b2; border-radius: 6px; background: #fff; color: #005a8c; cursor: pointer; }
   .dosya { background: #0072b2; color: #fff; }
-  .dosya:focus-within, button:focus-visible { outline: 3px solid #e69f00; outline-offset: 2px; }
+  .indir { display: inline-block; margin: 14px 10px 0 0; text-decoration: none; }
+  .dosya:focus-within, .indir:focus-visible, button:focus-visible { outline: 3px solid #e69f00; outline-offset: 2px; }
   .dosya input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   .panel { background: #fff; border: 1px solid #d5d9de; border-radius: 8px; overflow: hidden; }
@@ -153,7 +154,7 @@ function yorumGoster(kutu, y, s) {
     p.className = "hata";
     kutu.append(p);
   }
-  if (y.seriler.length) {
+  if (y.seriler.some((seri) => s.renkler[seri.renk_no])) {
     const ul = oge("ul");
     ul.className = "degisim";
     for (const seri of y.seriler) {
@@ -212,11 +213,17 @@ function yapayZekaKutusu(s) {
     dugme.textContent = "Yapay zekâ ile açıkla";
     yorumGoster(kutu, y, s);
   });
+  if (s.durum === "duzeltilemez" || s.durum === "uyari") {
+    kutu.append(
+      oge("h2", s.durum === "uyari" ? "Emin olmadığın yeri yapay zekâ anlatabilir" : "Renklerini düzeltemedik, ama yapay zekâ sana anlatabilir"),
+      oge("p", "Yapay zekâ görselde ne olduğunu renk adı kullanmadan, sade Türkçe ile yazar."));
+    dugme.className = "dosya";
+  }
   kutu.append(dugme, not);
   return kutu;
 }
 
-function sayfaGoster(s) {
+function sayfaGoster(s, indirmeAdi) {
   const bilgi = document.createElement("p");
   const sorunlu = s.durum === "duzeltilemez" || s.durum === "uyari";
   bilgi.className = sorunlu ? "hata" : "bilgi";
@@ -256,7 +263,11 @@ function sayfaGoster(s) {
       sinirli.textContent = "⚠ Parlaklık farkı sınırlı: siyah-beyaz baskıda bazı renkler birbirine benzeyebilir.";
       sonuc.append(sinirli);
     }
-    sonuc.append(dugme);
+    const indir = oge("a", "Düzeltilmiş görseli indir");
+    indir.className = "dosya indir";
+    indir.href = s.duzeltilmis;
+    indir.download = indirmeAdi;
+    sonuc.append(indir, dugme);
     sag.append(raporGoster(s.rapor));
   }
   sonuc.append(yapayZekaKutusu(s));
@@ -284,7 +295,8 @@ async function yukle(dosyaAl) {
         h.textContent = `Sayfa ${s.no}`;
         sonuc.append(h);
       }
-      sayfaGoster(s);
+      const sayfa = veri.sayfalar.length > 1 ? `_sayfa${s.no}` : "";
+      sayfaGoster(s, `${dosya.name.replace(/\.[^.]+$/, "")}${sayfa}_duzeltilmis.png`);
     }
   } catch {
     if (istek === sonIstek) mesaj("Sunucuya ulaşılamadı. Uygulamanın çalıştığından emin olun.", true);

@@ -19,7 +19,7 @@ KOK = Path(__file__).parent
 AYARLAR = KOK / "ayarlar.json"
 ENV = KOK.parent / ".env"
 ONBELLEK = KOK.parent / ".cache" / "yapay_zeka"
-SURUM = "4"  # istem veya şema değişince artır: eski önbellek kullanılmaz
+SURUM = "6"  # istem veya şema değişince artır: eski önbellek kullanılmaz
 
 
 class Seri(BaseModel):
@@ -71,6 +71,10 @@ Görselde ölçülen renkler (numara: renk):
 Kurallar:
 - Yalnızca görselde gerçekten gördüğünü yaz. Uydurma, tahminle boşluk doldurma.
 - Eksende sayı yazmıyorsa eksen değeri söyleme ("0 merkezli" gibi).
+  Bilgi renk geçişiyle verilmişse (ısı haritası gibi) yerini tarif et: "en yüksek değerler sağ
+  üstte" gibi. Renk ölçeği yazıyorsa hangi ucun yüksek olduğunu ona bakarak belirle;
+  en yüksek VE en düşük bölgenin yerini, ölçekten okunan yaklaşık değerleriyle ("yaklaşık" diyerek)
+  ve arada nasıl değiştiğini söyle.
 - grafik_sayisi: görselde kaç ayrı grafik var (her birinin kendi ekseni veya pastası olur).
   Birden çoksa seriler ve degerler boş kalsın; aciklama hangi konularda grafikler olduğunu söylesin.
 - baslik: grafiğin üzerinde yazan başlık, aynen. Başlık yoksa veya birden çok grafik varsa boş bırak.
