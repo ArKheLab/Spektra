@@ -9,7 +9,7 @@ from skimage.color import lab2rgb, rgb2lab
 from .simulasyon import renk_farki
 from .tespit import (
     EN_FAZLA_RENK, KARISMA_ESIGI, Grup, en_kotu_fark, gecis_var_mi, karisan_ciftler, notr_mu, renk_gruplari,
-    yumusak_cizgiler,
+    yazi_pikselleri, yumusak_cizgiler,
 )
 
 OKABE_ITO = {
@@ -279,6 +279,10 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
 
     if gecis_var_mi(rgb):
         return bitir("duzeltilemez", "Bu görselde renk geçişi var, güvenle düzeltemiyoruz. Orijinali değiştirmedik.")
+    # Siyah yazıların renkli görünen kenarları inceleme boyunca gri sayılır, sonuçta aynen geri konur
+    asil, yazi = rgb, yazi_pikselleri(rgb)
+    rgb = rgb.copy()
+    rgb[yazi] = rgb[yazi].mean(1, keepdims=True).astype(np.uint8)
     gruplar: list[Grup] = renk_gruplari(rgb)
     renkli_sayi = int((~notr_mu(rgb)).sum())
     _, bilinmeyen = _boya(rgb, gruplar, {})
@@ -316,6 +320,7 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
 
     yeni_gorsel, dokunulmayan = _boya(rgb, gruplar, hedefler)
     renkler = _olculen_renkler(rgb, yeni_gorsel, gruplar)
+    yeni_gorsel[yazi] = asil[yazi]
     sonuc["gorsel"] = yeni_gorsel
     sonuc["ciftler"] = cift_bilgisi(renkler)
     sonuc["degisimler"] = [{

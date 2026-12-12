@@ -150,6 +150,32 @@ def test_yeni_renkler_soluk_degil_ve_adlari_farkli():
         adlar = [d["yeni"]["ad"] for d in s["degisimler"]]
         assert len(set(adlar)) == len(adlar)
 
+def _cleartype_yazi(sayfa, xy, metin, boy):
+    """Windows ekran yumuşatması gibi: her renk kanalı yatayda üçte bir piksel kayık."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    h, w = boy * 2, boy * len(metin)
+    buyuk = Image.new("L", (w * 3, h * 3), 255)
+    ImageDraw.Draw(buyuk).text((6, 3), metin, fill=0, font=ImageFont.load_default(boy * 3))
+    m = np.array(buyuk.resize((w * 3, h), Image.BOX)).astype(float)
+    m = (np.roll(m, 1, 1) + m + np.roll(m, -1, 1)) / 3
+    x, y = xy
+    sayfa[y:y + h, x:x + w] = m.reshape(h, w, 3).astype(np.uint8)
+
+
+@pytest.mark.parametrize("boy", [12, 16, 24, 40])
+def test_yazilarin_renkli_kenarlarina_dokunulmuyor(boy):
+    once = np.full((500, 800, 3), 255, np.uint8)
+    for k, renk in enumerate((KIRMIZI, YESIL, (69, 114, 167), (113, 88, 143))):
+        once[300:480, 40 + k * 150:160 + k * 150] = renk
+    for k in range(3):
+        _cleartype_yazi(once, (10, 5 + k * 90), "Singapore milli", boy)
+    s = duzelt(once)
+    assert s["durum"] == "duzeltildi"
+    assert len(s["degisimler"]) == 4
+    assert (s["gorsel"][:290] == once[:290]).all()
+
+
 def test_yumusak_ince_cizgiler_bej_cerceve():
     """Gerçek ders notu ekran görüntüsü gibi: bej çerçeve, küçültülmüş ince kırmızı/yeşil/mavi eğriler."""
     from PIL import Image, ImageDraw

@@ -178,6 +178,30 @@ def renk_gruplari(rgb: np.ndarray, maske=None, bilinen: list[Grup] = ()) -> list
     return gruplar
 
 
+def yazi_pikselleri(rgb: np.ndarray) -> np.ndarray:
+    """Siyah/gri yazıların, ekran yumuşatması (ClearType) yüzünden renkli görünen pikselleri.
+
+    Böyle bir harfin solu turuncumsu, sağı mavimsidir: satır boyunca toplandığında renkler birbirini
+    götürür ve gri kalır. Gerçek renkli bir çizgide veya alanda götürmez.
+    """
+    h, w = rgb.shape[:2]
+    _, ilk, sayi = np.unique(rgb.reshape(-1, 3) >> 2, axis=0, return_index=True, return_counts=True)
+    zemin = rgb.reshape(-1, 3)[ilk[sayi.argmax()]].astype(float)
+    fark = rgb - zemin
+    dolu = np.abs(fark).max(2) > 3
+    parca, n = label(dolu, [[0, 0, 0], [1, 1, 1], [0, 0, 0]])  # her satırdaki kesintisiz parçalar
+    if not n:
+        return np.zeros((h, w), bool)
+    no = parca.ravel()
+    uzunluk = np.bincount(no, minlength=n + 1)
+    toplam = np.stack([np.bincount(no, fark[..., k].ravel(), n + 1) for k in range(3)], 1)
+    renkli = ~notr_mu(rgb)
+    alanli = np.bincount(no, (renkli & _destekli(rgb, 3)).ravel(), n + 1) > 0  # düz renkli alana değiyor
+    gri = np.ptp(toplam, axis=1) < 0.25 * np.abs(toplam).max(1)
+    yazi = gri & ~alanli & (uzunluk <= 80)
+    yazi[0] = False
+    return yazi[parca] & renkli
+
 def yumusak_cizgiler(rgb: np.ndarray, maske: np.ndarray, zemin, bilinen: list[Grup]) -> list[Grup]:
     """Kenarı yumuşatılmış çok ince çizgiler: hemen her pikseli zeminle farklı oranda karışmıştır.
 
@@ -204,7 +228,7 @@ def yumusak_cizgiler(rgb: np.ndarray, maske: np.ndarray, zemin, bilinen: list[Gr
         aday &= ~uye
         if uye.sum() < en_az:
             continue
-        # Yazıların renkli kenar pikselleri kısa kalır; gerçek bir çizginin en az bir uzun parçası olmalı
+        # Gerçek bir çizginin en az bir uzun parçası olur; dağınık lekeler elenir
         parcalar, _ = label(uye, np.ones((3, 3)))
         if max(max(s.stop - s.start for s in dilim) for dilim in find_objects(parcalar)) < 20:
             continue
