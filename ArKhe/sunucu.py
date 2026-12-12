@@ -5,6 +5,7 @@
 import base64
 import io
 import json
+import math
 import mimetypes
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from .yapay_zeka import yorumla
 
 KOK = Path(__file__).parent
 EN_FAZLA_BOYUT = 20 * 1024 * 1024
+EN_KUCUK_SECIM = 0.03  # seçilen alanın her kenarı, sayfanın kenarına göre
 
 app = FastAPI(title="EşitDijital")
 app.mount("/ornekler", StaticFiles(directory=KOK.parent / "ornekler"), name="ornekler")
@@ -71,11 +73,27 @@ def yukle(dosya: UploadFile = File(...)):
     return {"sayfalar": cevap}
 
 
+def _kutu_oku(metin: str) -> list[float]:
+    try:
+        x0, y0, x1, y1 = kutu = json.loads(metin)
+        uygun = all(type(x) in (int, float) and math.isfinite(x) and 0 <= x <= 1 for x in kutu)
+        uygun = uygun and x1 - x0 >= EN_KUCUK_SECIM and y1 - y0 >= EN_KUCUK_SECIM
+    except (ValueError, TypeError, OverflowError):
+        uygun = False
+    if not uygun:
+        raise HTTPException(400, "Seçilen alan geçersiz. Grafiği çevreleyen daha büyük bir kutu çizin.")
+    return kutu
+
+
 @app.post("/api/acikla")
-def acikla(dosya: UploadFile = File(...), renkler: str = Form("[]")):
-    """Tek bir sayfayı yapay zekâya okutur. Yalnızca kullanıcı isteyince çağrılır."""
+def acikla(dosya: UploadFile = File(...), renkler: str = Form("[]"), kutu: str | None = Form(None)):
+    """Tek bir sayfayı veya sayfadaki tek bir grafiği yapay zekâya okutur. Yalnızca kullanıcı isteyince çağrılır.
+
+    kutu: isteğe bağlı, okunacak grafiğin yeri: [x0, y0, x1, y1], 0-1 arası.
+    """
     try:
         liste = [{"ad": str(r["ad"])[:40], "hex": str(r["hex"])[:7]} for r in json.loads(renkler)][:20]
     except (ValueError, KeyError, TypeError) as hata:
         raise HTTPException(400, "Renk listesi okunamadı.") from hata
-    return yorumla(_sayfalari_oku(dosya)[0], liste)
+    alan = None if kutu is None else _kutu_oku(kutu)
+    return yorumla(_sayfalari_oku(dosya)[0], liste, alan)
