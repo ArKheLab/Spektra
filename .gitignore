@@ -1,4 +1,10 @@
+# Gizli anahtarlar: asla commit edilmez
 .env
+
+# Python
 .venv/
 __pycache__/
+.pytest_cache/
+
+# Yapay zeka cevap onbellegi
 .cache/
