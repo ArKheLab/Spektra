@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from ArKhe.duzeltme import duzelt
+from ArKhe.duzeltme import PARLAKLIK_FARKI, duzelt, parlaklik, siyah_beyaz
 from ArKhe.goruntu import sayfalara_cevir
 from ArKhe.simulasyon import renk_farki
 from ArKhe.tespit import KARISMA_ESIGI, en_kotu_fark, notr_mu
@@ -79,6 +79,35 @@ def test_beyaz_siyah_gri_degismiyor(ad):
     once = ornek(ad)[0]
     notr = notr_mu(once)
     assert (duzelt(once)["gorsel"][notr] == once[notr]).all()
+
+
+def test_parlaklik_farki_en_az_20():
+    once = ornek("kampus_elektrik.png")[0]
+    s = duzelt(once)
+    yeni = yeni_renkler(once, s["gorsel"], [KIRMIZI, YESIL])
+    a, b = parlaklik(yeni)
+    assert abs(a - b) >= 20
+    assert en_kotu_fark(*yeni)[0] >= KARISMA_ESIGI
+    assert s["rapor"]["parlaklik"]["yeterli"]
+    assert s["rapor"]["parlaklik"]["en_dusuk"]["fark"] == round(float(abs(a - b)), 1)
+    # Siyah-beyaz önizlemede de aynı fark kalır ve görsel gerçekten gridir
+    gri = siyah_beyaz(s["gorsel"])
+    assert (np.ptp(gri, axis=2) <= 1).all()
+    ga, gb = parlaklik([gri[(once == r).all(2)][0] for r in (KIRMIZI, YESIL)])
+    assert abs(ga - gb) >= PARLAKLIK_FARKI
+
+
+def test_parlaklik_saglanamazsa_sinirli_deniyor_ama_duzeltiliyor():
+    s = duzelt(cubuklar(*ALTI_RENK, cizgi="black"))
+    assert s["durum"] == "duzeltildi"
+    assert not s["rapor"]["parlaklik"]["yeterli"]
+    assert all(c["ayristi"] for c in s["rapor"]["ciftler"])
+
+
+def test_sari_yalnizca_son_care():
+    for renkler in ((KIRMIZI, YESIL), (KIRMIZI, YESIL, MAVI), ALTI_RENK):
+        s = duzelt(cubuklar(*renkler, cizgi="black"))
+        assert "sarı" not in {d["yeni"]["ad"] for d in s["degisimler"]}
 
 
 def test_renk_gecisli_gorsel_duzeltilemez():

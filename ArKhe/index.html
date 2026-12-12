@@ -16,7 +16,7 @@
   .dosya { background: #0072b2; color: #fff; }
   .dosya:focus-within, button:focus-visible { outline: 3px solid #e69f00; outline-offset: 2px; }
   .dosya input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   .panel { background: #fff; border: 1px solid #d5d9de; border-radius: 8px; overflow: hidden; }
   .panel img { display: block; width: 100%; height: auto; }
   .not { color: #555d66; }
@@ -24,6 +24,11 @@
   .bilgi { font-weight: 600; border-left: 5px solid #0072b2; padding: 8px 12px; background: #fff; }
   .degisim { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .kare { display: inline-block; width: 18px; height: 18px; border: 1px solid #555d66; border-radius: 3px; vertical-align: -3px; margin-right: 6px; }
+  .rapor { padding: 4px 14px 14px; border-top: 1px solid #d5d9de; }
+  .rapor h4 { margin: 12px 0 2px; font-size: 15px; }
+  .rapor ul { margin: 0; padding-left: 20px; }
+  .rapor .not { margin: 2px 0; font-size: 14px; }
+  .onizleme { margin-top: 14px; }
   @media (max-width: 800px) { .ikili { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -76,6 +81,44 @@ function renk(r) {
   return s;
 }
 
+const sayi = (x) => x.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function raporGoster(r) {
+  const kutu = document.createElement("section");
+  kutu.className = "rapor";
+  const baslik = document.createElement("h2");
+  baslik.textContent = "Renk erişilebilirliği raporu";
+  kutu.append(baslik);
+  const bolum = (ad, satirlar, aciklama) => {
+    const h = document.createElement("h4");
+    h.textContent = ad;
+    const ul = document.createElement("ul");
+    for (const parcalar of satirlar) {
+      const li = document.createElement("li");
+      li.append(...parcalar);
+      ul.append(li);
+    }
+    const p = document.createElement("p");
+    p.className = "not";
+    p.textContent = aciklama;
+    kutu.append(h, ul, p);
+  };
+  bolum("Renk körlüğünde birbirine benzeyen renkler", r.ciftler.map((c) => [
+    renk(c.a), " ile ", renk(c.b),
+    `: fark ${sayi(c.once)} idi, düzeltmeden sonra ${sayi(c.sonra)}. ${c.ayristi ? "✓ Ayrıştı" : "⚠ Hâlâ yakın"}`,
+  ]), `Renk farkı (ΔE), kırmızı ve yeşil körlüğünden kötü olanına göre. ${r.esik} ve üzeri ayrışmış sayılır.`);
+  const p = r.parlaklik;
+  bolum("Parlaklık farkı (siyah-beyaz baskı için)", p.en_dusuk ? [
+    [p.yeterli ? "✓ Yeterli" : "⚠ Parlaklık farkı sınırlı",
+     p.cift_sayisi > 1 ? `: ${p.cift_sayisi} renk çiftinden ${p.yeterli_sayisi} tanesi yeterli` : ""],
+    ["En yakın: ", renk(p.en_dusuk.a), " ile ", renk(p.en_dusuk.b), `, fark ${sayi(p.en_dusuk.fark)}`],
+  ] : [["Karşılaştırılacak ikinci bir renkli seri yok"]], `Parlaklık (L*) 0 ile 100 arasıdır. ${p.esik} ve üzeri fark yeterli sayılır.`);
+  bolum("Beyaz zeminle kontrast", r.kontrast.map((k) => [
+    renk(k), `: ${sayi(k.oran)} ${k.yeterli ? "✓ Yeterli" : "⚠ Düşük, ince çizgi ve yazıda soluk kalabilir"}`,
+  ]), `${r.kontrast_esik} ve üzeri yeterli sayılır (WCAG, grafik öğeleri).`);
+  return kutu;
+}
+
 function sayfaGoster(s) {
   const bilgi = document.createElement("p");
   const sorunlu = s.durum === "duzeltilemez" || s.durum === "uyari";
@@ -84,7 +127,8 @@ function sayfaGoster(s) {
   const degisti = s.degisimler.length > 0;
   const ikili = document.createElement("div");
   ikili.className = "ikili";
-  ikili.append(panel("Orijinal", s.orijinal), panel(degisti ? "Düzeltilmiş" : "Değiştirilmedi", s.duzeltilmis));
+  const sag = panel(degisti ? "Düzeltilmiş" : "Değiştirilmedi", s.duzeltilmis);
+  ikili.append(panel("Orijinal", s.orijinal), sag);
   sonuc.append(bilgi, ikili);
   if (degisti) {
     const h = document.createElement("h2");
@@ -96,7 +140,27 @@ function sayfaGoster(s) {
       li.append(renk(d.eski), " → ", renk(d.yeni));
       liste.append(li);
     }
+    const dugme = document.createElement("button");
+    dugme.className = "onizleme";
+    const goster = (gri) => {
+      const ad = gri ? "Düzeltilmiş (siyah-beyaz önizleme)" : "Düzeltilmiş";
+      const img = sag.querySelector("img");
+      img.src = gri ? s.siyah_beyaz : s.duzeltilmis;
+      img.alt = ad;
+      sag.querySelector("h3").textContent = ad;
+      dugme.textContent = gri ? "Renkli hale dön" : "Siyah-beyaz önizleme";
+    };
+    let gri = false;
+    dugme.addEventListener("click", () => goster((gri = !gri)));
+    goster(false);
     sonuc.append(h, liste);
+    if (!s.rapor.parlaklik.yeterli) {
+      const sinirli = document.createElement("p");
+      sinirli.textContent = "⚠ Parlaklık farkı sınırlı: siyah-beyaz baskıda bazı renkler birbirine benzeyebilir.";
+      sonuc.append(sinirli);
+    }
+    sonuc.append(dugme);
+    sag.append(raporGoster(s.rapor));
   }
 }
 

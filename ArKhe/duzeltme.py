@@ -4,6 +4,7 @@ from itertools import combinations, permutations
 
 import numpy as np
 from scipy.ndimage import maximum_filter
+from skimage.color import lab2rgb, rgb2lab
 
 from .simulasyon import renk_farki
 from .tespit import (
@@ -23,6 +24,8 @@ ADLAR = list(OKABE_ITO)
 PALET = np.array([OKABE_ITO[a] for a in ADLAR], np.uint8)
 EN_FAZLA_DOKUNULMAYAN = 0.03  # renkli piksellerin bundan fazlası düzeltilemediyse uyarı verilir
 YETERLI_FARK = 40  # en yakın iki renk bu kadar ayrıysa orijinale yakın renkler tercih edilir
+PARLAKLIK_FARKI = 20  # seriler arasında istenen en az parlaklık farkı (CIELAB L*)
+YETERLI_KONTRAST = 3  # beyaz zeminde grafik öğeleri için WCAG 2.1 alt sınırı
 
 
 def renk_adi(rgb) -> str:
@@ -49,6 +52,25 @@ def _fark_tablosu(a, b):
     return np.minimum(renk_farki(x[None], y[None])[0], en_kotu_fark(x, y)).reshape(len(a), len(b))
 
 
+def parlaklik(renkler) -> np.ndarray:
+    """Renklerin CIELAB L* parlaklığı (0 siyah, 100 beyaz)."""
+    return rgb2lab(np.asarray(renkler, np.uint8).reshape(1, -1, 3))[0, :, 0]
+
+
+def beyazla_kontrast(rgb) -> float:
+    """WCAG kontrast oranı: 1 (görünmez) ile 21 (siyah) arası."""
+    c = np.asarray(rgb, float) / 255
+    dogrusal = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return float(1.05 / (dogrusal @ [0.2126, 0.7152, 0.0722] + 0.05))
+
+
+def siyah_beyaz(rgb: np.ndarray) -> np.ndarray:
+    """Görselin yalnızca parlaklığını (L*) bırakan gri tonlu hali."""
+    lab = rgb2lab(rgb)
+    lab[..., 1:] = 0
+    return np.round(lab2rgb(lab) * 255).astype(np.uint8)
+
+
 def _hedef_sec(gruplar, degisecek, tercih):
     """degisecek gruplara farklı palet renkleri atar. (en küçük fark, {grup: palet no}) döndürür."""
     eski = np.array([gruplar[i].renk for i in degisecek])
@@ -57,16 +79,24 @@ def _hedef_sec(gruplar, degisecek, tercih):
     dis = _fark_tablosu(PALET, np.array(kalan)).min(1) if kalan else np.full(len(PALET), 100.0)
     benzerlik = renk_farki(np.repeat(eski, len(PALET), 0)[None], np.tile(PALET, (len(eski), 1))[None])
     benzerlik = benzerlik.reshape(len(eski), len(PALET))
+    L = parlaklik(PALET)
+    sabit_L = [x for g in gruplar if not g.notr and not any(g is gruplar[i] for i in degisecek)
+               for x in parlaklik(g.renk)]
     en_iyi = (-1.0, None)
     for renk_sayisi in (len(PALET) - 1, len(PALET)):  # önce sarısız dene
         puan_iyi = None
         for p in permutations(range(renk_sayisi), len(degisecek)):
             fark = min([dis[k] for k in p] + [ic[a, b] for a, b in combinations(p, 2)])
-            # Önce ayırt edilebilirlik, sonra belgedeki önceki seçimle aynılık, sonra orijinale yakınlık
+            parlak = min(
+                [abs(L[a] - L[b]) for a, b in combinations(p, 2)] + [abs(L[k] - x) for k in p for x in sabit_L],
+                default=100,
+            )
+            # Önce ayırt edilebilirlik (ΔE eşiği), sonra parlaklık farkı, sonra daha büyük ΔE,
+            # belgedeki önceki seçimle aynılık ve orijinale yakınlık
             ayni = sum(
                 any(h == k and renk_farki(e, r) < 3 for r, h in tercih) for e, k in zip(eski, p)
             ) if tercih else 0
-            puan = (min(fark, YETERLI_FARK), ayni, -sum(benzerlik[i, k] for i, k in enumerate(p)))
+            puan = (fark >= KARISMA_ESIGI, parlak >= PARLAKLIK_FARKI, min(fark, YETERLI_FARK), ayni, -sum(benzerlik[i, k] for i, k in enumerate(p)))
             if puan_iyi is None or puan > puan_iyi:
                 puan_iyi, tur_iyi = puan, (float(fark), dict(zip(degisecek, p)))
         if puan_iyi is not None and tur_iyi[0] > en_iyi[0]:
@@ -129,6 +159,7 @@ def _boya(rgb, gruplar, hedefler):
     bos[ys, xs] = aciklanamayan
     return sonuc, bos
 
+
 def _olculen_renkler(orijinal, duzeltilmis, gruplar):
     """Her grubun düzeltilmiş görselde gerçekten aldığı renk (ortanca)."""
     renkler = []
@@ -138,12 +169,40 @@ def _olculen_renkler(orijinal, duzeltilmis, gruplar):
     return renkler
 
 
+def _rapor(gruplar, renkler, hedefler, ciftler) -> dict:
+    """Düzeltilmiş görselden ölçülen renklerle erişilebilirlik raporu."""
+    adlar = [ADLAR[hedefler[i]] if i in hedefler else renk_adi(r) for i, r in enumerate(renkler)]
+    kisa = [{"ad": a, "hex": _hex(r)} for a, r in zip(adlar, renkler)]
+    L = parlaklik(renkler)
+    seriler = [i for i, g in enumerate(gruplar) if not g.notr]
+    farklar = sorted(
+        (float(abs(L[i] - L[j])), i, j) for i, j in combinations(seriler, 2) if i in hedefler or j in hedefler
+    )
+    return {
+        "esik": KARISMA_ESIGI,
+        "ciftler": [{**c, "ayristi": c["sonra"] >= KARISMA_ESIGI} for c in ciftler],
+        "parlaklik": {
+            "esik": PARLAKLIK_FARKI,
+            "cift_sayisi": len(farklar),
+            "yeterli_sayisi": sum(f >= PARLAKLIK_FARKI for f, _, _ in farklar),
+            "en_dusuk": {"a": kisa[farklar[0][1]], "b": kisa[farklar[0][2]], "fark": round(farklar[0][0], 1)}
+            if farklar else None,
+            "yeterli": all(f >= PARLAKLIK_FARKI for f, _, _ in farklar),
+        },
+        "kontrast_esik": YETERLI_KONTRAST,
+        "kontrast": [
+            {**kisa[i], "oran": round(beyazla_kontrast(renkler[i]), 1),
+             "yeterli": beyazla_kontrast(renkler[i]) >= YETERLI_KONTRAST} for i in seriler
+        ],
+    }
+
+
 def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
     """Görseli inceler ve gerekiyorsa düzeltir.
 
     tercih: aynı belgedeki önceki seçimler [(kaynak renk, palet no)]; yeni seçimler sonuna eklenir.
     """
-    sonuc = {"gorsel": rgb, "ciftler": [], "degisimler": []}
+    sonuc = {"gorsel": rgb, "ciftler": [], "degisimler": [], "rapor": None}
 
     def bitir(durum, mesaj):
         return {**sonuc, "durum": durum, "mesaj": mesaj}
@@ -195,6 +254,7 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
         "eski": {"ad": renk_adi(gruplar[i].renk), "hex": _hex(gruplar[i].renk)},
         "yeni": {"ad": ADLAR[k], "hex": _hex(PALET[k])},
     } for i, k in hedefler.items()]
+    sonuc["rapor"] = _rapor(gruplar, renkler, hedefler, sonuc["ciftler"])
 
     # Doğrulama: değişen her renk, düzeltilmiş görselde diğer BÜTÜN renklerden ayırt edilmeli
     r = np.array(renkler)

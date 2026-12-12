@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
-from .duzeltme import duzelt
+from .duzeltme import duzelt, siyah_beyaz
 from .goruntu import DosyaHatasi, sayfalara_cevir
 
 KOK = Path(__file__).parent
@@ -45,6 +45,12 @@ def yukle(dosya: UploadFile = File(...)):
     cevap = []
     for no, sayfa in enumerate(sayfalar, 1):
         sonuc = duzelt(sayfa, tercih)
-        duzeltilmis = png_adresi(sonuc.pop("gorsel"))
-        cevap.append({"no": no, "orijinal": png_adresi(sayfa), "duzeltilmis": duzeltilmis, **sonuc})
+        gorsel = sonuc.pop("gorsel")
+        cevap.append({
+            "no": no,
+            "orijinal": png_adresi(sayfa),
+            "duzeltilmis": png_adresi(gorsel),
+            "siyah_beyaz": png_adresi(siyah_beyaz(gorsel)) if sonuc["degisimler"] else None,
+            **sonuc,
+        })
     return {"sayfalar": cevap}

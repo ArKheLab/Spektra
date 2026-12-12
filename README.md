@@ -2,9 +2,9 @@
 
 Kırmızı-yeşil renk körü üniversite öğrencileri için ders materyali asistanı. Öğrenci bir görsel veya PDF yükler; sistem ayırt edilemeyen renkleri bulur ve okunabilir hale getirir. Solda orijinal, sağda düzeltilmiş hali görünür.
 
-> **Durum:** Geliştirme aşamasında. Şu an çalışan: görsel/PDF yükleme, karışan renkleri bulma, düzeltme ve renk geçişi uyarısı. Yapay zekâ (lejant okuma, Türkçe açıklama) henüz yok.
+> **Durum:** Geliştirme aşamasında. Şu an çalışan: görsel/PDF yükleme, karışan renkleri bulma, düzeltme, renk geçişi uyarısı, siyah-beyaz önizleme ve renk erişilebilirliği raporu. Yapay zekâ (lejant okuma, Türkçe açıklama) henüz yok.
 
-![Solda orijinal kırmızı-yeşil grafik, sağda düzeltilmiş hali](collab/reports/asama3.png)
+![Solda orijinal kırmızı-yeşil grafik, sağda düzeltilmiş hali](collab/reports/rapor.png)
 
 ## Çalıştırma
 
