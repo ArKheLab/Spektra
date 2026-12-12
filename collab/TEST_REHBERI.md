@@ -79,7 +79,7 @@ Kod: `ArKhe/goruntu.py` (dosya açma), `simulasyon.py` (daltonlens), `tespit.py`
 4. Eşikleri (ΔE 12, L* 20, kontrast 3) ve "Asla bozulmaması gerekenler" listesini değiştirme. Simülasyon yalnızca daltonlens ile yapılır.
 5. Her düzeltmeden sonra `ornekler/` içindeki 3 grafik ve PDF hâlâ `duzeltildi`, `renk_gecisli.png` ise `duzeltilemez` olmalı.
 6. `yapay_zeka.py` içindeki istemi veya şemayı değiştirirsen `SURUM` sayısını artır; yoksa eski önbellek cevabı gelir.
-7. Düzeltme 20 dakikada bitmiyorsa, başka bir şeyi bozuyorsa veya mimari değişiklik istiyorsa geri al, rapora "düzeltilmedi" ve nedenini yaz. Claude bakar.
+7. Düzeltme başka bir şeyi bozuyorsa veya mimari değişiklik istiyorsa geri al, rapora "düzeltilmedi" ve nedenini yaz. Claude bakar.
 
 ## Bilinen sınırlar (hata olarak yazma)
 
