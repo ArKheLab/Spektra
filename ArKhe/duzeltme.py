@@ -25,6 +25,7 @@ KOYU_TONLAR = (32, 39, 46, 53, 60)  # L* hedefleri; aynı rengin parlaklığı a
 ACIK_TONLAR = (75, 82)
 EN_FAZLA_DOKUNULMAYAN = 0.03  # renkli piksellerin bundan fazlası düzeltilemediyse uyarı verilir
 YETERLI_FARK = 40  # en yakın iki renk bu kadar ayrıysa orijinale yakın renkler tercih edilir
+TON_FARKI = 3  # L* bundan az değiştiyse "daha koyu/açık" denmez, gözle seçilmez
 PARLAKLIK_FARKI = 20  # seriler arasında istenen en az parlaklık farkı (CIELAB L*)
 EN_AZ_KONTRAST = 2  # bundan soluk renk (sarı dışında) hiç seçilmez
 YETERLI_KONTRAST = 3  # zeminle, grafik öğeleri için WCAG 2.1 alt sınırı
@@ -166,6 +167,17 @@ def _hedef_sec(gruplar, degisecek, tercih):
         secenekler.append(tonlu)
     fark, _, secim = max(secenekler, key=lambda s: s[0])
     return fark, dict(zip(degisecek, secim))
+
+
+def _ton_notu(eski, yeni_no) -> str:
+    """Renk aynı ailede kaldıysa (mavi -> koyu mavi) neyin değiştiğini söyler; aile değiştiyse boş."""
+    if renk_adi(eski).split()[-1] != ADLAR[yeni_no].split()[-1]:
+        return ""
+    fark = float(PALET_L[yeni_no] - parlaklik(eski)[0])
+    if abs(fark) < TON_FARKI:
+        return "tonu değişti"
+    return "tonu değişti, daha " + ("açık" if fark > 0 else "koyu")
+
 
 def _boya(rgb, gruplar, hedefler):
     """Her pikseli en iyi açıklayan iki ana rengin karışımına ayırıp o oranda yeni renge taşır.
@@ -329,6 +341,7 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
     sonuc["degisimler"] = [{
         "eski": {"ad": renk_adi(gruplar[i].renk), "hex": _hex(gruplar[i].renk)},
         "yeni": {"ad": ADLAR[k], "hex": _hex(PALET[k])},
+        "not": _ton_notu(gruplar[i].renk, k),
     } for i, k in hedefler.items()]
     for i, k in hedefler.items():
         sonuc["renkler"][renkli_no.index(i)]["yeni"] = {"ad": ADLAR[k], "hex": _hex(PALET[k])}

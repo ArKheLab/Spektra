@@ -267,3 +267,13 @@ def test_cok_renkli_gorselde_cokmuyor():
 def test_bos_sayfa_ve_kucuk_gorsel():
     for boyut in ((1, 1, 3), (200, 300, 3)):
         assert duzelt(np.full(boyut, 255, np.uint8))["durum"] == "sorun_yok"
+
+
+def test_ton_notu():
+    from ArKhe.duzeltme import ADLAR, _ton_notu
+
+    mavi = ADLAR.index("mavi")  # L* 46
+    assert _ton_notu((40, 93, 227), mavi) == "tonu değişti"
+    assert _ton_notu((130, 170, 240), mavi) == "tonu değişti, daha koyu"
+    assert _ton_notu((0, 0, 150), mavi) == "tonu değişti, daha açık"
+    assert _ton_notu(KIRMIZI, mavi) == ""

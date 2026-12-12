@@ -234,7 +234,7 @@ function sayfaGoster(s) {
     liste.className = "degisim";
     for (const d of s.degisimler) {
       const li = document.createElement("li");
-      li.append(renk(d.eski), " → ", renk(d.yeni));
+      li.append(renk(d.eski), " → ", renk(d.yeni), d.not ? ` (${d.not})` : "");
       liste.append(li);
     }
     const dugme = document.createElement("button");
