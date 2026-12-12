@@ -12,4 +12,4 @@ Son guncelleme: 2026-12-12. Ayrintilar: `PROJE.md`. Kontrol gecmeden sonraki asa
 | TASK-005 | Asama 5: arayuz cilasi | Claude | TODO | Sol/sag gorunum duzgun, uyarilar anlasilir |
 | TASK-006 | Testleri gozden gecirme, hata ve guvenlik (.env) taramasi | Codex | REVIEW | Codex 4 hata buldu (`reports/bugs-001.md`). Claude: 01, 02, 04 duzeltildi; 03 hata sayilmadi, testinin beklentisi degisti. Otomatik testler 122/122 |
 | TASK-007 | README'yi tamamlama, 600 karakterlik aciklama, slaytlar, 60 sn video senaryosu | Gemini | TODO | Yalnizca biten ozellikler "yaptik" diye yazilir |
-| TASK-008 | 2. test turu: duzeltilen hatalar ve her gorseli anlatan yapay zeka | Codex | TODO | Rehber: `TEST_REHBERI.md`; dal `codex/test-2`; rapor `reports/bugs-002.md`; bulunan hatalari Codex duzeltir (Gorkem, 12.12) |
+| TASK-008 | 2. test turu: duzeltilen hatalar ve her gorseli anlatan yapay zeka | Claude | DOING | Kullanici devamini Claude'a devretti. Dal: `codex/test-2`. Rapor: `reports/bugs-002.md`. Acik: HATA-10, 12, 13. Ayrintilar Claude inbox dosyasinda. |
