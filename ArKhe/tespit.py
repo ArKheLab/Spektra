@@ -2,18 +2,20 @@
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.ndimage import maximum_filter, minimum_filter, uniform_filter
+from scipy.ndimage import find_objects, label, maximum_filter, minimum_filter, uniform_filter
 from skimage.color import deltaE_ciede2000, rgb2lab
 from sklearn.cluster import KMeans
 
 from .simulasyon import TURLER, renk_farki, simule_et
 
-GECIS_SINIRI = 0.02      # görselin bu orandan fazlası yumuşak renk geçişiyse düzeltilmez
-RENKLI_GECIS_SINIRI = 0.05  # aynı ölçü, yalnızca renkli alanlar içinde (küçük grafikler için)
+GECIS_SINIRI = 0.05      # renkli alanların bu orandan fazlası renk geçişliyse görsel düzeltilmez
+ALAN_DEGISIMI = 24       # bir alanda renk (0-255) bundan az değişiyorsa düz renk sayılır
 EN_FAZLA_RENK = 10       # bundan fazla ana renk varsa görsel sade sayılmaz
 AYNI_RENK = 6            # ΔE bundan küçükse aynı renk grubu
 KARISMA_ESIGI = 12       # renk körü gözüyle ΔE bundan küçükse "karışıyor"
-NORMAL_FARK = 20         # normal gözle en az bu kadar farklı olan çiftler incelenir
+NORMAL_FARK = 12         # normal gözle en az bu kadar farklı olan çiftler incelenir
+NOTR_NORMAL_FARK = 20    # aynı ölçü, çiftin biri beyaz/siyah/gri ise (soluk lekeler sorun sayılmasın)
+KAYIP_ORANI = 0.75       # renk körü gözüyle fark, normal farkın bu oranının altına inmişse sorun sayılır
 NOTR_SINIRI = 16         # kanallar arası fark bundan küçükse beyaz/siyah/gri sayılır
 
 
@@ -33,8 +35,11 @@ def _aralik(a, n):
     return (maximum_filter(a, (n, n, 1)) - minimum_filter(a, (n, n, 1))).max(2)
 
 
-def gecis_var_mi(rgb: np.ndarray) -> bool:
-    """Keskin kenar içermediği halde rengi yavaş yavaş değişen alanlar kayda değer mi?"""
+def gecis_orani(rgb: np.ndarray) -> float:
+    """Renkli alanların ne kadarı, keskin kenar içermediği halde yavaş yavaş renk değiştiriyor?
+
+    Beyaz/gri zemindeki geçişler sayılmaz: o piksellere zaten hiç dokunulmuyor.
+    """
     a = rgb.astype(np.float32)
     keskin = _aralik(a, 3) > 30
     yumusak = uniform_filter(a, (5, 5, 1))
@@ -43,9 +48,21 @@ def gecis_var_mi(rgb: np.ndarray) -> bool:
         temiz = ~maximum_filter(keskin, pencere + 18)  # JPG kenar parazitini dışarıda bırakır
         gecis |= temiz & (_aralik(yumusak, pencere) > esik)
     renkli = ~notr_mu(rgb)
-    return bool(
-        gecis.mean() > GECIS_SINIRI or (gecis & renkli).sum() > RENKLI_GECIS_SINIRI * max(renkli.sum(), 1)
-    )
+    # Her bitişik renkli alanda toplam değişime bakılır: hafif doku veya JPG paraziti geçiş sayılmaz
+    alanlar, _ = label(renkli & ~maximum_filter(keskin, 5))
+    toplam = 0
+    for no, dilim in enumerate(find_objects(alanlar), 1):
+        alan = alanlar[dilim] == no
+        if alan.sum() < 50:
+            continue
+        alt, ust = np.percentile(yumusak[dilim][alan], (2, 98), axis=0)
+        if (ust - alt).max() > ALAN_DEGISIMI:
+            toplam += (gecis[dilim] & alan).sum()
+    return float(toplam / max(renkli.sum(), 1))
+
+
+def gecis_var_mi(rgb: np.ndarray) -> bool:
+    return gecis_orani(rgb) > GECIS_SINIRI
 
 
 def _destekli(rgb, en_az):
@@ -170,6 +187,8 @@ def karisan_ciftler(gruplar: list[Grup]) -> list[tuple[int, int]]:
             b = gruplar[j]
             if a.notr and b.notr:
                 continue
-            if renk_farki(a.renk, b.renk) >= NORMAL_FARK and en_kotu_fark(a.renk, b.renk)[0] < KARISMA_ESIGI:
+            normal, kotu = renk_farki(a.renk, b.renk), en_kotu_fark(a.renk, b.renk)[0]
+            en_az = NOTR_NORMAL_FARK if a.notr or b.notr else NORMAL_FARK
+            if normal >= en_az and kotu < KARISMA_ESIGI and kotu < KAYIP_ORANI * normal:
                 ciftler.append((i, j))
     return ciftler

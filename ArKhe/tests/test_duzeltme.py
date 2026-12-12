@@ -21,11 +21,14 @@ def ornek(ad):
     return sayfalara_cevir((ORNEKLER / ad).read_bytes())
 
 
-def cubuklar(*renkler):
+ALTI_RENK = ((224, 44, 45), (46, 176, 86), (254, 127, 10), (250, 209, 53), (40, 93, 227), (143, 53, 218))
+
+
+def cubuklar(*renkler, cizgi=GRI):
     """Her renkten bir çubuk ve bir lejant karesi; siyah yazı ve gri çizgi."""
     resim = Image.new("RGB", (800, 400), "white")
     c = ImageDraw.Draw(resim)
-    c.line((0, 380, 800, 380), fill=GRI, width=3)
+    c.line((0, 380, 800, 380), fill=cizgi, width=3)
     for i, r in enumerate(renkler):
         c.rectangle((20 + i * 90, 100 + i * 20, 90 + i * 90, 370), fill=r)
         c.rectangle((700, 20 + i * 25, 720, 35 + i * 25), fill=r)
@@ -59,6 +62,7 @@ def test_ornekler_duzeliyor(ad):
     (KIRMIZI, YESIL, (86, 180, 233)),
     (KIRMIZI, YESIL, (213, 94, 0)),
     (KIRMIZI, YESIL, (0, 0, 255), (128, 0, 128)),
+    ((40, 93, 227), (143, 53, 218)),  # mavi-mor da karışır
 ])
 def test_yeni_renkler_diger_renklerle_karismiyor(renkler):
     once = cubuklar(*renkler)
@@ -83,6 +87,30 @@ def test_renk_gecisli_gorsel_duzeltilemez():
     assert s["durum"] == "duzeltilemez"
     assert "renk geçişi var" in s["mesaj"]
     assert (s["gorsel"] == once).all()
+
+
+def test_alti_renk_birbirinden_ayriliyor():
+    once = cubuklar(*ALTI_RENK, cizgi="black")
+    s = duzelt(once)
+    assert s["durum"] == "duzeltildi"
+    for a, b in combinations(yeni_renkler(once, s["gorsel"], ALTI_RENK), 2):
+        assert en_kotu_fark(a, b)[0] >= KARISMA_ESIGI
+
+
+def test_palet_yetmezse_duzeltildi_denmiyor():
+    """Altı renk ve yakın bir gri birlikteyken yeterli ayrım bulunamıyor: uyarı verilmeli."""
+    assert duzelt(cubuklar(*ALTI_RENK, cizgi=GRI))["durum"] == "uyari"
+
+
+def test_soluk_zemin_gecisi_ve_hafif_doku_duzeltmeyi_engellemiyor():
+    duz = cubuklar(KIRMIZI, YESIL).astype(float)
+    zemin = (duz == 255).all(2)
+    duz[zemin] -= np.linspace(0, 22, duz.shape[1])[np.nonzero(zemin)[1], None]
+    doku = 3 * np.sin(np.arange(duz.shape[0]) / 12)[:, None, None]
+    once = np.clip(duz + doku, 0, 255).astype(np.uint8)
+    s = duzelt(once)
+    assert s["durum"] == "duzeltildi"
+    assert len(s["degisimler"]) == 2
 
 
 def test_sorunsuz_gorsele_dokunulmuyor():

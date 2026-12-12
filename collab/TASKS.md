@@ -7,8 +7,8 @@ Son guncelleme: 2026-12-12. Ayrintilar: `PROJE.md`. Kontrol gecmeden sonraki asa
 |----|-------|-------|-------|---------------|
 | TASK-001 | Asama 1: ornek dosyalar, yukleme (gorsel + PDF), kucultme, simulasyon, sol/sag iskelet | Claude | REVIEW | Kontrol gecti: kirmizi/yesil farki 71,8 -> 5,0; gri en fazla 0,40 (< 0,5); simulasyon ekranda gosterilmez, yalnizca olcum icin |
 | TASK-002 | Asama 2: K-Means, karisan cift raporu, renk gecisi uyarisi | Claude | REVIEW | Kontrol gecti: ciftler bulunuyor, gradyanda uyari cikiyor |
-| TASK-003 | Asama 3: Okabe-Ito boyama, tekrar simulasyonla dogrulama | Claude | REVIEW | Kontrol gecti: kirmizi/yesil farki 5,0 -> 55,1; yeni renkler digerleriyle karismiyor; toplam 39 test. Ekran: `reports/asama3.png` |
+| TASK-003 | Asama 3: Okabe-Ito boyama, tekrar simulasyonla dogrulama | Claude | REVIEW | Kontrol gecti: kirmizi/yesil farki 5,0 -> 55,1; yeni renkler digerleriyle karismiyor; mavi-mor gibi ciftler de bulunuyor; soluk zemin gecisi engel degil; toplam 43 test. Ekran: `reports/asama3.png` |
 | TASK-004 | Asama 4: Gemini, JSON semasi, aciklama, deger tablosu, onbellek, cokmeme | Claude | TODO | Orneklerde aciklama dogru; API anahtari gerekli, henuz yok |
-| TASK-005 | Asama 5: arayuz cilasi | Claude | TODO | Simulasyon dugmesi ve uyarilar anlasilir |
+| TASK-005 | Asama 5: arayuz cilasi | Claude | TODO | Sol/sag gorunum duzgun, uyarilar anlasilir |
 | TASK-006 | Testleri gozden gecirme, hata ve guvenlik (.env) taramasi | Codex | TODO | Asamalar REVIEW oldukca; `reports/bugs-001.md` |
 | TASK-007 | README'yi tamamlama, 600 karakterlik aciklama, slaytlar, 60 sn video senaryosu | Gemini | TODO | Yalnizca biten ozellikler "yaptik" diye yazilir |
