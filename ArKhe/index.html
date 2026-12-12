@@ -29,6 +29,13 @@
   .rapor ul { margin: 0; padding-left: 20px; }
   .rapor .not { margin: 2px 0; font-size: 14px; }
   .onizleme { margin-top: 14px; }
+  .yapay { margin-top: 18px; background: #fff; border: 1px solid #d5d9de; border-radius: 8px; padding: 14px; }
+  .yapay h2 { margin: 0 0 6px; }
+  .yapay h4 { margin: 14px 0 2px; }
+  .yapay table { border-collapse: collapse; margin-top: 6px; }
+  .yapay th, .yapay td { border: 1px solid #d5d9de; padding: 4px 12px; text-align: left; }
+  .etiket { font-size: 13px; font-weight: 400; border: 1px solid #555d66; border-radius: 10px; padding: 1px 9px; margin-left: 8px; }
+  .tablo { overflow-x: auto; }
   @media (max-width: 800px) { .ikili { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -119,6 +126,91 @@ function raporGoster(r) {
   return kutu;
 }
 
+function oge(ad, ...icerik) {
+  const e = document.createElement(ad);
+  e.append(...icerik);
+  return e;
+}
+
+const KONTROL = " ⚠ kontrol et";
+
+function yorumGoster(kutu, y, s) {
+  if (y.durum !== "hazir") {
+    const p = oge("p", `Yapay zekâ şu an kullanılamıyor. ${y.neden} Renk düzeltmesi bundan etkilenmez.`);
+    p.className = "hata";
+    kutu.append(p);
+    return;
+  }
+  const baslik = oge("h2", y.baslik || "Grafiğin açıklaması");
+  if (y.onbellekten) {
+    const etiket = oge("span", "önbellekten");
+    etiket.className = "etiket";
+    baslik.append(etiket);
+  }
+  kutu.replaceChildren(baslik, oge("p", y.aciklama + (y.aciklama_kontrol_gerekli ? KONTROL : "")));
+  if (y.seriler.length) {
+    const ul = oge("ul");
+    ul.className = "degisim";
+    for (const seri of y.seriler) {
+      const r = s.renkler[seri.renk_no];
+      const li = oge("li");
+      if (r) li.append(renk(r.yeni || r), ": ");
+      li.append(oge("strong", seri.ad), seri.kontrol_gerekli ? KONTROL : "");
+      ul.append(li);
+    }
+    kutu.append(oge("h4", `${s.degisimler.length ? "Düzeltilmiş grafikte" : "Grafikte"} hangi renk neyi gösteriyor?`), ul);
+  }
+  if (y.degerler.length) {
+    const kategoriler = [...new Set(y.degerler.map((d) => d.kategori))];
+    const seriler = [...new Set(y.degerler.map((d) => d.seri))];
+    const hucre = (seri, kategori) => y.degerler.filter((d) => d.seri === seri && d.kategori === kategori)
+      .map((d) => d.deger + (d.kontrol_gerekli ? KONTROL : "")).join(", ") || "–";
+    const tablo = oge("table");
+    if (kategoriler.length === 1) {  // pasta gibi: her seri bir satır
+      tablo.append(oge("tr", oge("th", "Veri"), oge("th", kategoriler[0] || "Değer")));
+      for (const a of seriler) tablo.append(oge("tr", oge("th", a), oge("td", hucre(a, kategoriler[0]))));
+    } else {
+      tablo.append(oge("tr", oge("th"), ...seriler.map((a) => oge("th", a || "Değer"))));
+      for (const k of kategoriler) tablo.append(oge("tr", oge("th", k), ...seriler.map((a) => oge("td", hucre(a, k)))));
+    }
+    const sarma = oge("div", tablo);
+    sarma.className = "tablo";
+    kutu.append(oge("h4", "Yapay zekânın okuduğu değerler"), sarma);
+  }
+  const not = oge("p", "Bu bölümü yapay zekâ yazdı, hata yapabilir. Önemli değerleri grafikten kontrol et.");
+  not.className = "not";
+  kutu.append(not);
+}
+
+function yapayZekaKutusu(s) {
+  const kutu = oge("section");
+  kutu.className = "yapay";
+  const dugme = oge("button", "Yapay zekâ ile açıkla");
+  const not = oge("span", " Basarsan bu sayfanın görseli Google'ın Gemini servisine gönderilir.");
+  not.className = "not";
+  dugme.addEventListener("click", async () => {
+    dugme.disabled = true;
+    dugme.textContent = "Yapay zekâ okuyor…";
+    kutu.querySelectorAll(".hata").forEach((e) => e.remove());
+    let y;
+    try {
+      const form = new FormData();
+      form.append("dosya", await (await fetch(s.orijinal)).blob(), "sayfa.png");
+      form.append("renkler", JSON.stringify(s.renkler));
+      const cevap = await fetch("/api/acikla", { method: "POST", body: form });
+      if (!cevap.ok) throw new Error();
+      y = await cevap.json();
+    } catch {
+      y = { durum: "kullanilamiyor", neden: "Sunucuya ulaşılamadı." };
+    }
+    dugme.disabled = false;
+    dugme.textContent = "Yapay zekâ ile açıkla";
+    yorumGoster(kutu, y, s);
+  });
+  kutu.append(dugme, not);
+  return kutu;
+}
+
 function sayfaGoster(s) {
   const bilgi = document.createElement("p");
   const sorunlu = s.durum === "duzeltilemez" || s.durum === "uyari";
@@ -162,6 +254,7 @@ function sayfaGoster(s) {
     sonuc.append(dugme);
     sag.append(raporGoster(s.rapor));
   }
+  sonuc.append(yapayZekaKutusu(s));
 }
 
 async function yukle(dosyaAl) {

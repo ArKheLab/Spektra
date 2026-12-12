@@ -1,0 +1,94 @@
+"""Yapay zekâ bölümü. Hiçbir test internete çıkmaz: Gemini cevabı taklit edilir."""
+import json
+from pathlib import Path
+
+import httpx
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from ArKhe import yapay_zeka
+from ArKhe.sunucu import app
+
+ORNEK = Path(__file__).parents[2] / "ornekler" / "kampus_elektrik.png"
+RGB = np.full((20, 30, 3), 200, np.uint8)
+RENKLER = [{"ad": "kırmızı", "hex": "#d62728"}, {"ad": "yeşil", "hex": "#2ca02c"}]
+YORUM = {
+    "grafik_mi": True, "baslik": "Elektrik", "aciklama": "Tüketim düşüyor.", "aciklama_kontrol_gerekli": False,
+    "seriler": [{"ad": "Derslikler", "renk_no": 0, "kontrol_gerekli": False},
+                {"ad": "Laboratuvarlar", "renk_no": 1, "kontrol_gerekli": False}],
+    "degerler": [{"seri": "Derslikler", "kategori": "Ocak", "deger": "420", "kontrol_gerekli": False}],
+}
+
+
+class SahteGemini:
+    def __init__(self):
+        self.kod, self.metin, self.hata, self.istekler = 200, json.dumps(YORUM), None, []
+
+    def post(self, url, **k):
+        self.istekler.append(url)
+        if self.hata:
+            raise self.hata
+        return httpx.Response(self.kod, json={"candidates": [{"content": {"parts": [{"text": self.metin}]}}]})
+
+
+@pytest.fixture(autouse=True)
+def gemini(tmp_path, monkeypatch):
+    sahte = SahteGemini()
+    monkeypatch.setattr(yapay_zeka, "ONBELLEK", tmp_path / "onbellek")
+    monkeypatch.setenv("GEMINI_API_KEY", "gizli-anahtar")
+    monkeypatch.setattr(yapay_zeka.httpx, "post", sahte.post)
+    return sahte
+
+
+def test_cevap_ve_onbellek(gemini):
+    ilk = yapay_zeka.yorumla(RGB, RENKLER)
+    assert ilk["durum"] == "hazir" and not ilk["onbellekten"] and ilk["seriler"] == YORUM["seriler"]
+    assert yapay_zeka.yorumla(RGB, RENKLER)["onbellekten"] and len(gemini.istekler) == 1
+    yapay_zeka.yorumla(RGB + 1, RENKLER)  # başka görsel yeniden sorulur
+    assert len(gemini.istekler) == 2
+
+
+@pytest.mark.parametrize("kod", [400, 403, 429, 500])
+def test_sunucu_hatasi_cokertmiyor(gemini, kod):
+    gemini.kod = kod
+    s = yapay_zeka.yorumla(RGB, RENKLER)
+    assert s["durum"] == "kullanilamiyor" and "gizli" not in str(s)
+    gemini.kod = 200  # hata önbelleğe yazılmamış olmalı
+    assert yapay_zeka.yorumla(RGB, RENKLER)["durum"] == "hazir"
+
+
+def test_baglanti_yoksa_cokmuyor(gemini):
+    gemini.hata = httpx.ConnectError("yok")
+    assert yapay_zeka.yorumla(RGB, RENKLER)["durum"] == "kullanilamiyor"
+
+
+def test_anahtar_yoksa_cokmuyor(gemini, monkeypatch, tmp_path):
+    monkeypatch.delenv("GEMINI_API_KEY")
+    monkeypatch.setattr(yapay_zeka, "ENV", tmp_path / "yok")
+    assert yapay_zeka.yorumla(RGB, RENKLER)["durum"] == "kullanilamiyor"
+    assert not gemini.istekler
+
+
+@pytest.mark.parametrize("metin", ["", "merhaba", "{}", "[1]"])
+def test_bozuk_cevap_cokertmiyor(gemini, metin):
+    gemini.metin = metin
+    assert yapay_zeka.yorumla(RGB, RENKLER)["durum"] == "kullanilamiyor"
+
+
+def test_olmayan_veya_tekrarli_renk_kontrol_ister(gemini):
+    seriler = [{"ad": a, "renk_no": n, "kontrol_gerekli": False} for a, n in (("A", 7), ("B", 1), ("C", 1))]
+    gemini.metin = json.dumps({**YORUM, "seriler": seriler})
+    s = yapay_zeka.yorumla(RGB, RENKLER)["seriler"]
+    assert [x["renk_no"] for x in s] == [-1, 1, 1] and all(x["kontrol_gerekli"] for x in s)
+
+
+def test_sunucudan_aciklama(gemini):
+    istemci = TestClient(app)
+    dosya = {"dosya": ("a.png", ORNEK.read_bytes())}
+    [sayfa] = istemci.post("/api/yukle", files=dosya).json()["sayfalar"]
+    assert not gemini.istekler  # yükleme tek başına dışarıya hiçbir şey göndermez
+    assert len(sayfa["renkler"]) == 2 and all(r["yeni"] for r in sayfa["renkler"])
+    c = istemci.post("/api/acikla", files=dosya, data={"renkler": json.dumps(sayfa["renkler"])})
+    assert c.status_code == 200 and c.json()["durum"] == "hazir"
+    assert istemci.post("/api/acikla", files=dosya, data={"renkler": "bozuk"}).status_code == 400

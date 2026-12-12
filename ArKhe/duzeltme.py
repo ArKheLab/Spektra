@@ -272,7 +272,7 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
 
     tercih: aynı belgedeki önceki seçimler [(kaynak renk, palet no)]; yeni seçimler sonuna eklenir.
     """
-    sonuc = {"gorsel": rgb, "ciftler": [], "degisimler": [], "rapor": None}
+    sonuc = {"gorsel": rgb, "ciftler": [], "degisimler": [], "renkler": [], "rapor": None}
 
     def bitir(durum, mesaj):
         return {**sonuc, "durum": durum, "mesaj": mesaj}
@@ -302,6 +302,8 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
     if sum(not g.notr for g in gruplar) > EN_FAZLA_RENK:
         return bitir("duzeltilemez", "Bu görselde çok fazla renk var, güvenle düzeltemiyoruz. Orijinali değiştirmedik.")
     ciftler = karisan_ciftler(gruplar)
+    renkli_no = [i for i, g in enumerate(gruplar) if not g.notr]
+    sonuc["renkler"] = [{"ad": renk_adi(gruplar[i].renk), "hex": _hex(gruplar[i].renk), "yeni": None} for i in renkli_no]
     if not ciftler and bilinmeyen.sum() > EN_FAZLA_DOKUNULMAYAN * renkli_sayi:
         return bitir("uyari", "Görseldeki bazı renkleri tanıyamadık, karışan renk olabilir. Dikkatli okuyun.")
     if not ciftler:
@@ -327,6 +329,8 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
         "eski": {"ad": renk_adi(gruplar[i].renk), "hex": _hex(gruplar[i].renk)},
         "yeni": {"ad": ADLAR[k], "hex": _hex(PALET[k])},
     } for i, k in hedefler.items()]
+    for i, k in hedefler.items():
+        sonuc["renkler"][renkli_no.index(i)]["yeni"] = {"ad": ADLAR[k], "hex": _hex(PALET[k])}
     sonuc["rapor"] = _rapor(gruplar, renkler, hedefler, sonuc["ciftler"])
 
     # Doğrulama: değişen her renk, düzeltilmiş görselde diğer BÜTÜN renklerden ayırt edilmeli

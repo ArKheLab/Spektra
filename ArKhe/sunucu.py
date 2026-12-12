@@ -4,15 +4,17 @@
 """
 import base64
 import io
+import json
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
 from .duzeltme import duzelt, siyah_beyaz
 from .goruntu import DosyaHatasi, sayfalara_cevir
+from .yapay_zeka import yorumla
 
 KOK = Path(__file__).parent
 EN_FAZLA_BOYUT = 20 * 1024 * 1024
@@ -32,15 +34,19 @@ def ana_sayfa():
     return FileResponse(KOK / "index.html")
 
 
-@app.post("/api/yukle")
-def yukle(dosya: UploadFile = File(...)):
+def _sayfalari_oku(dosya: UploadFile):
     veri = dosya.file.read(EN_FAZLA_BOYUT + 1)
     if len(veri) > EN_FAZLA_BOYUT:
         raise HTTPException(413, "Dosya çok büyük. En fazla 20 MB yükleyebilirsiniz.")
     try:
-        sayfalar = sayfalara_cevir(veri)
+        return sayfalara_cevir(veri)
     except DosyaHatasi as hata:
         raise HTTPException(400, str(hata)) from hata
+
+
+@app.post("/api/yukle")
+def yukle(dosya: UploadFile = File(...)):
+    sayfalar = _sayfalari_oku(dosya)
     tercih = []  # aynı renk, PDF'in bütün sayfalarında mümkün olduğunca aynı yeni rengi alır
     cevap = []
     for no, sayfa in enumerate(sayfalar, 1):
@@ -54,3 +60,13 @@ def yukle(dosya: UploadFile = File(...)):
             **sonuc,
         })
     return {"sayfalar": cevap}
+
+
+@app.post("/api/acikla")
+def acikla(dosya: UploadFile = File(...), renkler: str = Form("[]")):
+    """Tek bir sayfayı yapay zekâya okutur. Yalnızca kullanıcı isteyince çağrılır."""
+    try:
+        liste = [{"ad": str(r["ad"])[:40], "hex": str(r["hex"])[:7]} for r in json.loads(renkler)][:20]
+    except (ValueError, KeyError, TypeError) as hata:
+        raise HTTPException(400, "Renk listesi okunamadı.") from hata
+    return yorumla(_sayfalari_oku(dosya)[0], liste)
