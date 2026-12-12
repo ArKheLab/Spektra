@@ -9,6 +9,7 @@ import io
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 import httpx
 import numpy as np
@@ -19,7 +20,7 @@ KOK = Path(__file__).parent
 AYARLAR = KOK / "ayarlar.json"
 ENV = KOK.parent / ".env"
 ONBELLEK = KOK.parent / ".cache" / "yapay_zeka"
-SURUM = "9"  # istem veya şema değişince artır: eski önbellek kullanılmaz
+SURUM = "10"  # istem veya şema değişince artır: eski önbellek kullanılmaz
 
 
 class Seri(BaseModel):
@@ -32,6 +33,7 @@ class Deger(BaseModel):
     seri: str
     kategori: str
     deger: str
+    kaynak: Any = None  # "yazili" veya "eksenden"; eksik ya da bozuksa cevap reddedilmez, işaret konur
     kontrol_gerekli: bool
 
 
@@ -70,7 +72,8 @@ SEMA = _nesne(
         yer=_METIN, ne=_METIN, renk_no={"type": "INTEGER"}, kontrol_gerekli=_MANTIK)},
     seriler={"type": "ARRAY", "items": _nesne(ad=_METIN, renk_no={"type": "INTEGER"}, kontrol_gerekli=_MANTIK)},
     degerler={"type": "ARRAY", "items": _nesne(
-        seri=_METIN, kategori=_METIN, deger=_METIN, kontrol_gerekli=_MANTIK)},
+        seri=_METIN, kategori=_METIN, deger=_METIN, kaynak={"type": "STRING", "enum": ["yazili", "eksenden"]},
+        kontrol_gerekli=_MANTIK)},
 )
 
 ISTEM = """Bu görsel bir üniversite ders materyalinden alındı: grafik, şema, harita, tablo,
@@ -112,7 +115,10 @@ Kurallar:
   "Üstten 2. çizgi" gibi. seriler ve degerler içinde aynı adı kullan. Adı görselde yazıyorsa
   aynen al (yazan ad bir renk adı olsa bile).
 - degerler: okuyabildiğin sayısal değerler. Birimi biliniyorsa ekle. Pastada kategori boş kalsın.
-- Değer sayı olarak YAZILI değilse ve eksene bakarak tahmin ettiysen kontrol_gerekli true olmalı.
+  kaynak: "yazili" = sayı o çubuğun, noktanın veya dilimin üzerinde ya da hemen yanında yazıyor.
+  "eksenden" = sayıyı yüksekliğe veya konuma bakıp eksenle karşılaştırarak buldun; nokta tam eksen
+  çizgisine denk gelse bile "eksenden". Eksende yazan sayılar verinin "yazili" değeri sayılmaz.
+- kaynak "eksenden" ise kontrol_gerekli true olmalı.
   Emin olmadığın her şeyde kontrol_gerekli true.
 - Görsel sayısal bir grafik değilse grafik_mi false, grafik_sayisi 0, seriler ve degerler boş olsun;
   aciklama ve ogeler yine dolu olsun.
@@ -191,6 +197,8 @@ def _denetle(metin: str, renk_sayisi: int) -> dict:
         if not 0 <= s.renk_no < renk_sayisi:
             s.renk_no, s.kontrol_gerekli = -1, True
     for d in yorum.degerler:
+        if d.kaynak != "yazili":  # eksenden okunan veya kaynağı bilinmeyen değer kesinmiş gibi gösterilmez
+            d.kontrol_gerekli = True
         if d.kategori == d.seri:  # her çubuk kendi serisi: kategori yeni bilgi taşımaz
             d.kategori = ""
     return yorum.model_dump()

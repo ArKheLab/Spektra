@@ -18,7 +18,7 @@ YORUM = {
     "ogeler": [{"yer": "Solda", "ne": "Ocak ayının çubukları", "renk_no": 0, "kontrol_gerekli": False}],
     "seriler": [{"ad": "Derslikler", "renk_no": 0, "kontrol_gerekli": False},
                 {"ad": "Laboratuvarlar", "renk_no": 1, "kontrol_gerekli": False}],
-    "degerler": [{"seri": "Derslikler", "kategori": "Ocak", "deger": "420", "kontrol_gerekli": False}],
+    "degerler": [{"seri": "Derslikler", "kategori": "Ocak", "deger": "420", "kaynak": "yazili", "kontrol_gerekli": False}],
 }
 
 
@@ -97,7 +97,7 @@ def test_sunucudan_aciklama(gemini):
 
 
 def test_kategori_seriyle_ayniysa_bosaltilir(gemini):
-    deger = {"seri": "Mor", "kategori": "Mor", "deger": "45", "kontrol_gerekli": False}
+    deger = {"seri": "Mor", "kategori": "Mor", "deger": "45", "kaynak": "yazili", "kontrol_gerekli": False}
     gemini.metin = json.dumps({**YORUM, "degerler": [deger]})
     assert yapay_zeka.yorumla(RGB, RENKLER)["degerler"] == [{**deger, "kategori": ""}]
 
@@ -146,3 +146,18 @@ def test_istemde_ekrandaki_renkler_yazar(gemini):
 def test_sayfa_duzeltilmis_gorseli_gonderir():
     html = TestClient(app).get("/").text
     assert "fetch(s.duzeltilmis)" in html and "fetch(s.orijinal)" not in html
+
+
+@pytest.mark.parametrize("kaynak, gemini_isareti, beklenen", [
+    ({"kaynak": "yazili"}, False, False), ({"kaynak": "yazili"}, True, True),
+    ({"kaynak": "eksenden"}, False, True), ({"kaynak": ""}, False, True), ({}, False, True),
+    ({"kaynak": None}, False, True), ({"kaynak": "tahmin"}, False, True), ({"kaynak": "Yazili "}, False, True),
+    ({"kaynak": 5}, False, True),
+])
+def test_yalnizca_yazili_deger_isaretsiz_kalir(gemini, kaynak, gemini_isareti, beklenen):
+    deger = {"seri": "A", "kategori": "1", "deger": "2", "kontrol_gerekli": gemini_isareti, **kaynak}
+    gemini.metin = json.dumps({**YORUM, "degerler": [deger]})
+    for _ in range(2):  # ikincisi önbellekten gelir, işaret orada da kalır
+        s = yapay_zeka.yorumla(RGB, RENKLER)
+        assert s["durum"] == "hazir" and [d["kontrol_gerekli"] for d in s["degerler"]] == [beklenen]
+    assert s["onbellekten"]
