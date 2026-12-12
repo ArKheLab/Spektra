@@ -9,13 +9,16 @@ from sklearn.cluster import KMeans
 from .simulasyon import TURLER, renk_farki, simule_et
 
 GECIS_SINIRI = 0.05      # renkli alanların bu orandan fazlası renk geçişliyse görsel düzeltilmez
+COK_TONLU_ORANI = 0.1    # renkli alanların bu orandan fazlası ana renklere uymuyorsa görsel çok tonludur
+COK_TONLU_ALAN = 1500    # bu ölçüm için gereken en az renkli piksel
 ALAN_DEGISIMI = 24       # bir alanda renk (0-255) bundan az değişiyorsa düz renk sayılır
 EN_FAZLA_RENK = 10       # bundan fazla ana renk varsa görsel sade sayılmaz
 AYNI_RENK = 6            # ΔE bundan küçükse aynı renk grubu
 KARISMA_ESIGI = 12       # renk körü gözüyle ΔE bundan küçükse "karışıyor"
-NORMAL_FARK = 12         # normal gözle en az bu kadar farklı olan çiftler incelenir
+NORMAL_FARK = 8          # normal gözle en az bu kadar farklı olan çiftler incelenir
 NOTR_NORMAL_FARK = 20    # aynı ölçü, çiftin biri beyaz/siyah/gri ise (soluk lekeler sorun sayılmasın)
 KAYIP_ORANI = 0.75       # renk körü gözüyle fark, normal farkın bu oranının altına inmişse sorun sayılır
+DUZ_ORANI = 0.3          # pikselleri bu oranda pürüzsüz olan leke gerçek renktir, JPG paraziti değildir
 NOTR_SINIRI = 16         # kanallar arası fark bundan küçükse beyaz/siyah/gri sayılır
 
 
@@ -24,6 +27,7 @@ class Grup:
     renk: np.ndarray  # RGB, uint8
     notr: bool
     piksel: int
+    zemin: bool = False  # görselin kenarlarını kaplayan renk (beyaz/siyah/gri olmasa da)
     yumusak: bool = False  # yumusak_cizgiler ile bulundu: dolgun rengi görselde az, soluk tonları çok
 
 
@@ -64,6 +68,18 @@ def gecis_orani(rgb: np.ndarray) -> float:
 
 def gecis_var_mi(rgb: np.ndarray) -> bool:
     return gecis_orani(rgb) > GECIS_SINIRI
+
+
+def cok_tonlu_mu(rgb: np.ndarray, gruplar) -> bool:
+    """Renkli alanlar birkaç ana renkle açıklanamıyor mu? 3B yüzey ve ısı haritalarında sık kenarlar
+    gecis_orani ölçümünü engeller; orada ton çokluğuna bakılır. Küçük alanda (ince çizgi) karar verilmez."""
+    alan = ~notr_mu(rgb) & _destekli(rgb, 6)
+    if alan.sum() < COK_TONLU_ALAN:
+        return False
+    aciklanan = np.zeros(alan.shape, bool)
+    for g in gruplar:
+        aciklanan |= np.abs(rgb.astype(np.int16) - g.renk.astype(np.int16)).max(2) <= 12
+    return bool((alan & ~aciklanan).sum() > COK_TONLU_ORANI * alan.sum())
 
 
 def _destekli(rgb, en_az):
@@ -145,15 +161,16 @@ def renk_gruplari(rgb: np.ndarray, maske=None, bilinen: list[Grup] = ()) -> list
 
     for j in sorted(range(len(merkezler)), key=sira):
         c, ince = ort[merkezler[j]], ince_mi[j]
-        if toplam[j] < 40 or (ince and _karisim_mi(c, sabit + [ort[k] for k in secilen])):
+        gercek = duz_toplam[j] >= DUZ_ORANI * toplam[j]
+        if toplam[j] < (15 if gercek else 40) or (ince and _karisim_mi(c, sabit + [ort[k] for k in secilen])):
             continue
         # JPG sıkıştırması ince yerlerde aynı rengin sahte tonlarını üretir
-        if secilen:
+        if secilen and not gercek:
             uzaklik = deltaE_ciede2000(lab[secilen], lab[[merkezler[j]]])
             yakin = int(uzaklik.argmin())
             if uzaklik[yakin] < 2 * AYNI_RENK and (ince or toplam[j] < 0.05 * secilen_toplam[yakin]):
                 continue
-        if bilinen and deltaE_ciede2000(sabit_lab, lab[[merkezler[j]]]).min() < 2 * AYNI_RENK:
+        if bilinen and deltaE_ciede2000(sabit_lab, lab[[merkezler[j]]]).min() < (1 if gercek else 2) * AYNI_RENK:
             continue
         secilen.append(merkezler[j])
         secilen_toplam.append(toplam[j])
@@ -202,6 +219,7 @@ def yazi_pikselleri(rgb: np.ndarray) -> np.ndarray:
     yazi[0] = False
     return yazi[parca] & renkli
 
+
 def yumusak_cizgiler(rgb: np.ndarray, maske: np.ndarray, zemin, bilinen: list[Grup]) -> list[Grup]:
     """Kenarı yumuşatılmış çok ince çizgiler: hemen her pikseli zeminle farklı oranda karışmıştır.
 
@@ -236,7 +254,7 @@ def yumusak_cizgiler(rgb: np.ndarray, maske: np.ndarray, zemin, bilinen: list[Gr
         renk = np.round(np.median(rgb[dolgun], axis=0)).astype(np.uint8)
         if notr_mu(renk) or any(renk_farki(renk, g.renk) < 2 * AYNI_RENK for g in [*bilinen, *gruplar]):
             continue
-        gruplar.append(Grup(renk, False, int(uye.sum()), True))
+        gruplar.append(Grup(renk, False, int(uye.sum()), yumusak=True))
     return gruplar
 
 

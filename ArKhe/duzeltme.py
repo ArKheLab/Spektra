@@ -8,7 +8,7 @@ from skimage.color import lab2rgb, rgb2lab
 
 from .simulasyon import renk_farki
 from .tespit import (
-    EN_FAZLA_RENK, KARISMA_ESIGI, Grup, en_kotu_fark, gecis_var_mi, karisan_ciftler, notr_mu, renk_gruplari,
+    EN_FAZLA_RENK, KARISMA_ESIGI, Grup, cok_tonlu_mu, en_kotu_fark, gecis_var_mi, karisan_ciftler, notr_mu, renk_gruplari,
     yazi_pikselleri, yumusak_cizgiler,
 )
 
@@ -113,8 +113,24 @@ ARAMA_GENISLIGI = 300  # her adımda akılda tutulan en iyi seçim sayısı
 
 
 def _zemin(gruplar):
-    """Görselin zemin rengi: en geniş beyaz/siyah/gri alan."""
+    """Görselin zemin rengi: kenarları kaplayan renk; yoksa en geniş beyaz/siyah/gri alan."""
+    for g in gruplar:
+        if g.zemin:
+            return g.renk
     return max((g for g in gruplar if g.notr), key=lambda g: g.piksel, default=Grup(np.array([255] * 3), True, 0)).renk
+
+
+def _zemini_isaretle(rgb, gruplar):
+    """Görselin kenar şeridinin yarısından fazlası tek bir renkli gruptaysa zemin odur."""
+    h, w = rgb.shape[:2]
+    pay = max(2, min(h, w) // 25)
+    serit = np.ones((h, w), bool)
+    serit[pay:h - pay, pay:w - pay] = False
+    kenar = rgb[serit].astype(np.int16)
+    for g in gruplar:
+        if not g.notr and (np.abs(kenar - g.renk.astype(np.int16)).max(1) <= 12).mean() > 0.5:
+            g.zemin = True
+            return
 
 
 def _seri_mi(g, zemin) -> bool:
@@ -296,6 +312,7 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
     rgb = rgb.copy()
     rgb[yazi] = rgb[yazi].mean(1, keepdims=True).astype(np.uint8)
     gruplar: list[Grup] = renk_gruplari(rgb)
+    _zemini_isaretle(rgb, gruplar)
     renkli_sayi = int((~notr_mu(rgb)).sum())
     _, bilinmeyen = _boya(rgb, gruplar, {})
     if bilinmeyen.any():  # geniş alanlardan sonra ince çizgiler aranır
@@ -311,7 +328,9 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
         if yeni:
             gruplar += yeni
             _, bilinmeyen = _boya(rgb, gruplar, {})
-    if sum(not g.notr for g in gruplar) > EN_FAZLA_RENK:
+    if cok_tonlu_mu(rgb, gruplar):
+        return bitir("duzeltilemez", "Bu görselde renk geçişi var, güvenle düzeltemiyoruz. Orijinali değiştirmedik.")
+    if sum(not g.notr and not g.zemin for g in gruplar) > EN_FAZLA_RENK:
         return bitir("duzeltilemez", "Bu görselde çok fazla renk var, güvenle düzeltemiyoruz. Orijinali değiştirmedik.")
     ciftler = karisan_ciftler(gruplar)
     # Gri de bir veriyi gösterebilir (pastadaki "Diğer" gibi); beyaz ve siyah zemin ve yazıdır
@@ -322,7 +341,7 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
     if not ciftler:
         return bitir("sorun_yok", "Karışan renk bulunamadı, değişiklik gerekmedi.")
 
-    degisecek = sorted({i for c in ciftler for i in c if not gruplar[i].notr})
+    degisecek = sorted({i for c in ciftler for i in c if not gruplar[i].notr and not gruplar[i].zemin})
     _, hedefler = _hedef_sec(gruplar, degisecek, tercih)  # karışmayan renklere asla dokunulmaz
 
     def cift_bilgisi(renkler):

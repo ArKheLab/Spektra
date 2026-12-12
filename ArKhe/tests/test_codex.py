@@ -211,8 +211,7 @@ def test_yatay_dikey_pdf(istemci):
 
 
 @pytest.mark.parametrize("tur", [
-    "gradyan", "fotograf",
-    pytest.param("3b", marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason="HATA-02: 3B renk geçişi boyanıyor")),
+    "gradyan", "fotograf", "3b",
 ])
 def test_gecisli_gorsel_degismez(istemci, tur):
     [sayfa] = yukle(istemci, kodla(gecis(tur))).json()["sayfalar"]
@@ -238,16 +237,20 @@ def test_renk_duzeltme_ve_rapor(istemci):
     assert rapor["parlaklik"]["esik"] == 20 and rapor["kontrast_esik"] == 3
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="HATA-03: siyah yazının renkli kenarı boyanıyor")
 def test_siyah_yazinin_renkli_kenari(istemci):
     [sayfa] = yukle(istemci, kodla(bloklar(yazi=True))).json()["sayfalar"]
     a, b = [coz(sayfa[k]) for k in ("orijinal", "duzeltilmis")]
+    siyah = (a == 0).all(2)
+    assert siyah.any()
+    np.testing.assert_array_equal(a[siyah], b[siyah])
+    # Kenar, blok rengi ile siyahın karışımıdır (yaklaşık 2/3 kırmızı). Blok yeni renge geçince kenar da
+    # aynı oranda yeni renkle karışmalı; eski kırmızıda kalsaydı rakamın çevresinde kırmızı iz olurdu.
     kenar = (a == (139, 34, 38)).all(2)
     assert kenar.any()
-    np.testing.assert_array_equal(a[kenar], b[kenar])
+    yeni_blok = b[60, 20].astype(float)
+    assert np.abs(b[kenar] - 0.66 * yeni_blok).max() <= 20
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="HATA-01: küçük işaretler karışırken düzeltildi deniyor")
 def test_kucuk_isaretler_duzeltildi_durumunda_ayrismali(istemci):
     resim = bloklar()
     ciz = ImageDraw.Draw(resim)
@@ -258,7 +261,6 @@ def test_kucuk_isaretler_duzeltildi_durumunda_ayrismali(istemci):
     assert sayfa["durum"] != "duzeltildi" or fark(b[9, 33], b[9, 63]) >= 12
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="HATA-04: kontrast renkli zemin yerine griye göre ölçülüyor")
 def test_renkli_zeminde_gercek_kontrast(istemci):
     [sayfa] = yukle(istemci, kodla(bloklar("#3b2252"))).json()["sayfalar"]
     b = coz(sayfa["duzeltilmis"])
@@ -293,3 +295,42 @@ def test_yukleme_siniri_dahil(istemci, sinir):
     cevap = yukle(istemci, veri, ad)
     assert cevap.status_code == 200
     assert len(cevap.json()["sayfalar"]) == beklenen_sayfa
+
+
+@pytest.mark.parametrize("boy", [5, 8, 14])
+@pytest.mark.parametrize("cift", [((0, 90, 220), (90, 60, 220)), ((200, 60, 30), (90, 120, 20)), (KIRMIZI, YESIL)])
+def test_kucuk_isaret_boylari(istemci, boy, cift):
+    resim = Image.new("RGB", (360, 210), "white")
+    ciz = ImageDraw.Draw(resim)
+    ciz.rectangle((245, 30, 340, 165), fill=(230, 159, 0))
+    for n in range(4):
+        for x, renk in zip((20, 120), cift):
+            ciz.rectangle((x + n * 20, 20 + n * 30, x + n * 20 + boy - 1, 20 + n * 30 + boy - 1), fill=renk)
+    [sayfa] = yukle(istemci, kodla(resim)).json()["sayfalar"]
+    b = coz(sayfa["duzeltilmis"])
+    assert sayfa["durum"] == "duzeltildi"
+    assert fark(b[22, 22], b[22, 122]) >= 12
+
+
+@pytest.mark.parametrize("harita, boy", [("RdYlGn", 8), ("jet", 5)])
+def test_baska_3b_yuzeyler_degismez(istemci, harita, boy):
+    fig = plt.figure(figsize=(boy, boy * .7), dpi=100)
+    try:
+        x, y = np.meshgrid(np.linspace(-2, 2, 60), np.linspace(-2, 2, 60))
+        fig.add_subplot(projection="3d").plot_surface(x, y, np.cos(x * x + y * y), cmap=harita)
+        resim = Image.fromarray(kaydet_fig(fig))
+    finally:
+        plt.close(fig)
+    [sayfa] = yukle(istemci, kodla(resim)).json()["sayfalar"]
+    assert sayfa["durum"] == "duzeltilemez" and sayfa["duzeltilmis"] == sayfa["orijinal"]
+
+
+@pytest.mark.parametrize("zemin", ["#3b2252", "#e5d8bd", "#dff0d8", "#1f3a5f"])
+def test_renkli_zemin_boyanmaz(istemci, zemin):
+    [sayfa] = yukle(istemci, kodla(bloklar(zemin))).json()["sayfalar"]
+    a, b = [coz(sayfa[k]) for k in ("orijinal", "duzeltilmis")]
+    arka = (a == a[1, 1]).all(2)
+    np.testing.assert_array_equal(a[arka], b[arka])
+    assert sayfa["durum"] == "duzeltildi"
+    assert fark(b[60, 50], b[60, 170]) >= 12
+    assert min(fark(b[60, 50], a[1, 1]), fark(b[60, 170], a[1, 1])) >= 12
