@@ -14,7 +14,7 @@ ORNEK = Path(__file__).parents[2] / "ornekler" / "kampus_elektrik.png"
 RGB = np.full((20, 30, 3), 200, np.uint8)
 RENKLER = [{"ad": "kırmızı", "hex": "#d62728"}, {"ad": "yeşil", "hex": "#2ca02c"}]
 YORUM = {
-    "grafik_mi": True, "baslik": "Elektrik", "aciklama": "Tüketim düşüyor.", "aciklama_kontrol_gerekli": False,
+    "grafik_mi": True, "grafik_sayisi": 1, "baslik": "Elektrik", "aciklama": "Tüketim düşüyor.", "aciklama_kontrol_gerekli": False,
     "seriler": [{"ad": "Derslikler", "renk_no": 0, "kontrol_gerekli": False},
                 {"ad": "Laboratuvarlar", "renk_no": 1, "kontrol_gerekli": False}],
     "degerler": [{"seri": "Derslikler", "kategori": "Ocak", "deger": "420", "kontrol_gerekli": False}],
@@ -76,11 +76,11 @@ def test_bozuk_cevap_cokertmiyor(gemini, metin):
     assert yapay_zeka.yorumla(RGB, RENKLER)["durum"] == "kullanilamiyor"
 
 
-def test_olmayan_veya_tekrarli_renk_kontrol_ister(gemini):
+def test_olmayan_renk_kontrol_ister(gemini):
     seriler = [{"ad": a, "renk_no": n, "kontrol_gerekli": False} for a, n in (("A", 7), ("B", 1), ("C", 1))]
     gemini.metin = json.dumps({**YORUM, "seriler": seriler})
     s = yapay_zeka.yorumla(RGB, RENKLER)["seriler"]
-    assert [x["renk_no"] for x in s] == [-1, 1, 1] and all(x["kontrol_gerekli"] for x in s)
+    assert [x["renk_no"] for x in s] == [-1, 1, 1] and [x["kontrol_gerekli"] for x in s] == [True, False, False]
 
 
 def test_sunucudan_aciklama(gemini):
@@ -92,3 +92,31 @@ def test_sunucudan_aciklama(gemini):
     c = istemci.post("/api/acikla", files=dosya, data={"renkler": json.dumps(sayfa["renkler"])})
     assert c.status_code == 200 and c.json()["durum"] == "hazir"
     assert istemci.post("/api/acikla", files=dosya, data={"renkler": "bozuk"}).status_code == 400
+
+
+def test_kategori_seriyle_ayniysa_bosaltilir(gemini):
+    deger = {"seri": "Mor", "kategori": "Mor", "deger": "45", "kontrol_gerekli": False}
+    gemini.metin = json.dumps({**YORUM, "degerler": [deger]})
+    assert yapay_zeka.yorumla(RGB, RENKLER)["degerler"] == [{**deger, "kategori": ""}]
+
+
+def test_gri_seri_renk_listesinde():
+    from ArKhe.duzeltme import duzelt
+
+    sayfa = np.full((200, 400, 3), 255, np.uint8)
+    for k, renk in enumerate(((214, 39, 40), (44, 160, 44), (204, 204, 204))):
+        sayfa[40:180, 20 + k * 120:120 + k * 120] = renk
+    renkler = duzelt(sayfa)["renkler"]
+    assert {r["ad"]: bool(r["yeni"]) for r in renkler} == {"kırmızı": True, "yeşil": True, "gri": False}
+
+
+def test_cok_grafikte_deger_gosterilmez(gemini):
+    gemini.metin = json.dumps({**YORUM, "grafik_sayisi": 10})
+    s = yapay_zeka.yorumla(RGB, RENKLER)
+    assert s["durum"] == "hazir" and s["seriler"] == [] and s["degerler"] == []
+
+
+def test_ad_tekrari_deger_sayilmaz(gemini):
+    deger = {"seri": "AS1", "kategori": "P1", "deger": "P1", "kontrol_gerekli": True}
+    gemini.metin = json.dumps({**YORUM, "degerler": [deger]})
+    assert yapay_zeka.yorumla(RGB, RENKLER)["degerler"] == []

@@ -302,7 +302,8 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
     if sum(not g.notr for g in gruplar) > EN_FAZLA_RENK:
         return bitir("duzeltilemez", "Bu görselde çok fazla renk var, güvenle düzeltemiyoruz. Orijinali değiştirmedik.")
     ciftler = karisan_ciftler(gruplar)
-    renkli_no = [i for i, g in enumerate(gruplar) if not g.notr]
+    # Gri de bir veriyi gösterebilir (pastadaki "Diğer" gibi); beyaz ve siyah zemin ve yazıdır
+    renkli_no = [i for i, g in enumerate(gruplar) if not g.notr or renk_adi(g.renk) == "gri"]
     sonuc["renkler"] = [{"ad": renk_adi(gruplar[i].renk), "hex": _hex(gruplar[i].renk), "yeni": None} for i in renkli_no]
     if not ciftler and bilinmeyen.sum() > EN_FAZLA_DOKUNULMAYAN * renkli_sayi:
         return bitir("uyari", "Görseldeki bazı renkleri tanıyamadık, karışan renk olabilir. Dikkatli okuyun.")

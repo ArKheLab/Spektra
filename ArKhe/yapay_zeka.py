@@ -19,7 +19,7 @@ KOK = Path(__file__).parent
 AYARLAR = KOK / "ayarlar.json"
 ENV = KOK.parent / ".env"
 ONBELLEK = KOK.parent / ".cache" / "yapay_zeka"
-SURUM = "1"  # istem veya şema değişince artır: eski önbellek kullanılmaz
+SURUM = "3"  # istem veya şema değişince artır: eski önbellek kullanılmaz
 
 
 class Seri(BaseModel):
@@ -37,6 +37,7 @@ class Deger(BaseModel):
 
 class Yorum(BaseModel):
     grafik_mi: bool
+    grafik_sayisi: int
     baslik: str
     aciklama: str
     aciklama_kontrol_gerekli: bool
@@ -56,7 +57,7 @@ def _nesne(**alanlar):
 
 
 SEMA = _nesne(
-    grafik_mi=_MANTIK, baslik=_METIN, aciklama=_METIN, aciklama_kontrol_gerekli=_MANTIK,
+    grafik_mi=_MANTIK, grafik_sayisi={"type": "INTEGER"}, baslik=_METIN, aciklama=_METIN, aciklama_kontrol_gerekli=_MANTIK,
     seriler={"type": "ARRAY", "items": _nesne(ad=_METIN, renk_no={"type": "INTEGER"}, kontrol_gerekli=_MANTIK)},
     degerler={"type": "ARRAY", "items": _nesne(
         seri=_METIN, kategori=_METIN, deger=_METIN, kontrol_gerekli=_MANTIK)},
@@ -69,12 +70,16 @@ Görselde ölçülen renkler (numara: renk):
 
 Kurallar:
 - Yalnızca görselde gerçekten gördüğünü yaz. Uydurma, tahminle boşluk doldurma.
-- baslik: grafiğin üzerinde yazan başlık, aynen. Başlık yoksa boş bırak.
+- Eksende sayı yazmıyorsa eksen değeri söyleme ("0 merkezli" gibi).
+- grafik_sayisi: görselde kaç ayrı grafik var (her birinin kendi ekseni veya pastası olur).
+  Birden çoksa seriler ve degerler boş kalsın; aciklama hangi konularda grafikler olduğunu söylesin.
+- baslik: grafiğin üzerinde yazan başlık, aynen. Başlık yoksa veya birden çok grafik varsa boş bırak.
 - aciklama: en fazla 4 kısa cümle, sade Türkçe. Grafik neyi gösteriyor, göze çarpan sonuç ne?
   HİÇ renk adı kullanma (öğrenci grafiği başka renklerle görüyor); verileri adlarıyla an.
 - seriler: lejanttaki veya doğrudan etiketlenmiş her veri. renk_no, yukarıdaki listeden o verinin
   renginin numarası; listede yoksa -1. Pastada her dilim bir seridir.
-- degerler: okuyabildiğin değerler. Birimi biliniyorsa ekle. Pastada kategori boş kalsın.
+  Aynı renk birden çok veride kullanılmış olabilir; bu normaldir.
+- degerler: okuyabildiğin sayısal değerler. Birimi biliniyorsa ekle. Pastada kategori boş kalsın.
 - Değer sayı olarak YAZILI değilse ve eksene bakarak tahmin ettiysen kontrol_gerekli true olmalı.
   Emin olmadığın her şeyde kontrol_gerekli true.
 - Görsel grafik veya şema değilse grafik_mi false, listeler boş olsun.
@@ -138,13 +143,17 @@ def _denetle(metin: str, renk_sayisi: int) -> dict:
         yorum = Yorum.model_validate_json(metin)
     except ValidationError as hata:
         raise YapayZekaHatasi("Yapay zekânın cevabı anlaşılamadı.") from hata
+    if yorum.grafik_sayisi > 1:  # denemelerde çok grafikli görselde değerler eksik ve yanlış okundu
+        yorum.seriler, yorum.degerler = [], []
     yorum.seriler = [s for s in yorum.seriler if s.ad.strip()]
-    renk_nolari = [s.renk_no for s in yorum.seriler]
+    # "P1 = P1" gibi, adı tekrar eden satırlar değer değildir
+    yorum.degerler = [d for d in yorum.degerler if d.deger.strip() not in ("", d.seri, d.kategori)]
     for s in yorum.seriler:
         if not 0 <= s.renk_no < renk_sayisi:
             s.renk_no, s.kontrol_gerekli = -1, True
-        elif renk_nolari.count(s.renk_no) > 1:  # aynı renk iki veriye verilmiş: biri yanlış olabilir
-            s.kontrol_gerekli = True
+    for d in yorum.degerler:
+        if d.kategori == d.seri:  # her çubuk kendi serisi: kategori yeni bilgi taşımaz
+            d.kategori = ""
     return yorum.model_dump()
 
 

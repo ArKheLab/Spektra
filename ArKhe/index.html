@@ -148,6 +148,11 @@ function yorumGoster(kutu, y, s) {
     baslik.append(etiket);
   }
   kutu.replaceChildren(baslik, oge("p", y.aciklama + (y.aciklama_kontrol_gerekli ? KONTROL : "")));
+  if (y.grafik_sayisi > 1) {
+    const p = oge("p", `⚠ Bu görselde ${y.grafik_sayisi} ayrı grafik var. Yapay zekâ değerleri yalnızca tek grafikte okuyor; her grafiği ayrı görsel olarak yükle.`);
+    p.className = "hata";
+    kutu.append(p);
+  }
   if (y.seriler.length) {
     const ul = oge("ul");
     ul.className = "degisim";
