@@ -19,7 +19,7 @@ KOK = Path(__file__).parent
 AYARLAR = KOK / "ayarlar.json"
 ENV = KOK.parent / ".env"
 ONBELLEK = KOK.parent / ".cache" / "yapay_zeka"
-SURUM = "3"  # istem veya şema değişince artır: eski önbellek kullanılmaz
+SURUM = "4"  # istem veya şema değişince artır: eski önbellek kullanılmaz
 
 
 class Seri(BaseModel):
@@ -79,6 +79,9 @@ Kurallar:
 - seriler: lejanttaki veya doğrudan etiketlenmiş her veri. renk_no, yukarıdaki listeden o verinin
   renginin numarası; listede yoksa -1. Pastada her dilim bir seridir.
   Aynı renk birden çok veride kullanılmış olabilir; bu normaldir.
+  Verinin adı görselde YAZMIYORSA ona renk adı verme; yeriyle an: "Soldan 1. çubuk",
+  "Üstten 2. çizgi" gibi. seriler ve degerler içinde aynı adı kullan. Adı görselde yazıyorsa
+  aynen al (yazan ad bir renk adı olsa bile).
 - degerler: okuyabildiğin sayısal değerler. Birimi biliniyorsa ekle. Pastada kategori boş kalsın.
 - Değer sayı olarak YAZILI değilse ve eksene bakarak tahmin ettiysen kontrol_gerekli true olmalı.
   Emin olmadığın her şeyde kontrol_gerekli true.
