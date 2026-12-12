@@ -21,13 +21,16 @@
   .panel img { display: block; width: 100%; height: auto; }
   .not { color: #555d66; }
   .hata { font-weight: 600; border-left: 5px solid #d55e00; padding: 8px 12px; background: #fff; }
+  .bilgi { font-weight: 600; border-left: 5px solid #0072b2; padding: 8px 12px; background: #fff; }
+  .degisim { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  .kare { display: inline-block; width: 18px; height: 18px; border: 1px solid #555d66; border-radius: 3px; vertical-align: -3px; margin-right: 6px; }
   @media (max-width: 800px) { .ikili { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
   <h1>EşitDijital</h1>
-  <p class="not">Ders grafiğini yükle, kırmızı-yeşil renk körü (deuteranopia) gözüyle nasıl göründüğünü gör.</p>
+  <p class="not">Ders grafiğini yükle. Kırmızı-yeşil renk körlüğünde karışan renkleri, ayırt edebileceğin renklere çevirelim.</p>
   <div class="yukle">
     <label class="dosya">Görsel veya PDF seç
       <input type="file" id="dosya" accept=".png,.jpg,.jpeg,.pdf">
@@ -37,6 +40,7 @@
     <button data-ornek="deney_sicaklik.png">Çizgi grafik</button>
     <button data-ornek="ulasim_pasta.png">Pasta grafik</button>
     <button data-ornek="ders_notu.pdf">2 sayfalık PDF</button>
+    <button data-ornek="renk_gecisli.png">Renk geçişli görsel</button>
   </div>
   <p id="durum" role="status"></p>
   <div id="sonuc"></div>
@@ -63,6 +67,39 @@ function panel(baslik, src) {
   return kutu;
 }
 
+function renk(r) {
+  const s = document.createElement("span");
+  const kare = document.createElement("span");
+  kare.className = "kare";
+  kare.style.background = r.hex;
+  s.append(kare, r.ad);
+  return s;
+}
+
+function sayfaGoster(s) {
+  const bilgi = document.createElement("p");
+  const sorunlu = s.durum === "duzeltilemez" || s.durum === "uyari";
+  bilgi.className = sorunlu ? "hata" : "bilgi";
+  bilgi.textContent = (sorunlu ? "⚠ " : "✓ ") + s.mesaj;
+  const degisti = s.degisimler.length > 0;
+  const ikili = document.createElement("div");
+  ikili.className = "ikili";
+  ikili.append(panel("Orijinal", s.orijinal), panel(degisti ? "Düzeltilmiş" : "Değiştirilmedi", s.duzeltilmis));
+  sonuc.append(bilgi, ikili);
+  if (degisti) {
+    const h = document.createElement("h2");
+    h.textContent = "Değişen renkler";
+    const liste = document.createElement("ul");
+    liste.className = "degisim";
+    for (const d of s.degisimler) {
+      const li = document.createElement("li");
+      li.append(renk(d.eski), " → ", renk(d.yeni));
+      liste.append(li);
+    }
+    sonuc.append(h, liste);
+  }
+}
+
 async function yukle(dosyaAl) {
   const istek = ++sonIstek;  // yeni dosya seçilirse eski cevap ekrana yazılmaz
   sonuc.replaceChildren();
@@ -85,10 +122,7 @@ async function yukle(dosyaAl) {
         h.textContent = `Sayfa ${s.no}`;
         sonuc.append(h);
       }
-      const ikili = document.createElement("div");
-      ikili.className = "ikili";
-      ikili.append(panel("Orijinal", s.orijinal), panel("Renk körü gözüyle (simülasyon)", s.simulasyon));
-      sonuc.append(ikili);
+      sayfaGoster(s);
     }
   } catch {
     if (istek === sonIstek) mesaj("Sunucuya ulaşılamadı. Uygulamanın çalıştığından emin olun.", true);

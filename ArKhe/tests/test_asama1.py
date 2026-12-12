@@ -69,9 +69,9 @@ def test_sunucu_gorsel():
     cevap = yukle(veri)
     assert cevap.status_code == 200
     [sayfa] = cevap.json()["sayfalar"]
-    orijinal = coz(sayfa["orijinal"])
-    assert (orijinal == sayfalara_cevir(veri)[0]).all()
-    assert (coz(sayfa["simulasyon"]) == simule_et(orijinal)).all()
+    assert (coz(sayfa["orijinal"]) == sayfalara_cevir(veri)[0]).all()
+    assert sayfa["durum"] == "duzeltildi"
+    assert not np.array_equal(coz(sayfa["orijinal"]), coz(sayfa["duzeltilmis"]))
 
 
 def test_sunucu_jpg():

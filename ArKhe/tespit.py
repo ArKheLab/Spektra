@@ -1,0 +1,175 @@
+"""Renk geçişi kontrolü, ana renk grupları (K-Means) ve karışan çiftlerin ölçümü."""
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.ndimage import maximum_filter, minimum_filter, uniform_filter
+from skimage.color import deltaE_ciede2000, rgb2lab
+from sklearn.cluster import KMeans
+
+from .simulasyon import TURLER, renk_farki, simule_et
+
+GECIS_SINIRI = 0.02      # görselin bu orandan fazlası yumuşak renk geçişiyse düzeltilmez
+RENKLI_GECIS_SINIRI = 0.05  # aynı ölçü, yalnızca renkli alanlar içinde (küçük grafikler için)
+EN_FAZLA_RENK = 10       # bundan fazla ana renk varsa görsel sade sayılmaz
+AYNI_RENK = 6            # ΔE bundan küçükse aynı renk grubu
+KARISMA_ESIGI = 12       # renk körü gözüyle ΔE bundan küçükse "karışıyor"
+NORMAL_FARK = 20         # normal gözle en az bu kadar farklı olan çiftler incelenir
+NOTR_SINIRI = 16         # kanallar arası fark bundan küçükse beyaz/siyah/gri sayılır
+
+
+@dataclass
+class Grup:
+    renk: np.ndarray  # RGB, uint8
+    notr: bool
+    piksel: int
+
+
+def notr_mu(rgb) -> np.ndarray:
+    rgb = np.asarray(rgb, np.int16)
+    return rgb.max(-1) - rgb.min(-1) < NOTR_SINIRI
+
+
+def _aralik(a, n):
+    return (maximum_filter(a, (n, n, 1)) - minimum_filter(a, (n, n, 1))).max(2)
+
+
+def gecis_var_mi(rgb: np.ndarray) -> bool:
+    """Keskin kenar içermediği halde rengi yavaş yavaş değişen alanlar kayda değer mi?"""
+    a = rgb.astype(np.float32)
+    keskin = _aralik(a, 3) > 30
+    yumusak = uniform_filter(a, (5, 5, 1))
+    gecis = np.zeros(keskin.shape, bool)
+    for pencere, esik in ((9, 6), (25, 2.5)):
+        temiz = ~maximum_filter(keskin, pencere + 18)  # JPG kenar parazitini dışarıda bırakır
+        gecis |= temiz & (_aralik(yumusak, pencere) > esik)
+    renkli = ~notr_mu(rgb)
+    return bool(
+        gecis.mean() > GECIS_SINIRI or (gecis & renkli).sum() > RENKLI_GECIS_SINIRI * max(renkli.sum(), 1)
+    )
+
+
+def _destekli(rgb, en_az):
+    """En az bu kadar komşusu kendisine benzeyen pikseller. 3: alanlar, 2: 1 piksellik çizgiler de."""
+    a = np.pad(rgb.astype(np.int16), ((1, 1), (1, 1), (0, 0)), constant_values=-999)
+    h, w = rgb.shape[:2]
+    orta = a[1:-1, 1:-1]
+    say = np.zeros((h, w), np.int8)
+    for dy in (0, 1, 2):
+        for dx in (0, 1, 2):
+            if (dy, dx) != (1, 1):
+                say += np.abs(a[dy:dy + h, dx:dx + w] - orta).max(2) <= 10
+    return say >= en_az
+
+
+def _karisim_mi(c, digerleri) -> bool:
+    """c, iki başka rengin kenar karışımı olarak açıklanabiliyor mu?"""
+    for i, a in enumerate(digerleri):
+        for b in digerleri[i + 1:]:
+            d = a - b
+            t = float((c - b) @ d / max(d @ d, 1))
+            if 0.05 < t < 0.95 and np.linalg.norm(c - (b + t * d)) < 14:
+                return True
+    return False
+
+
+def _ince_rengi(renk, zemin, pikseller):
+    """İnce çizgide bulunan renk zeminle karışıktır; aynı doğrultudaki en dolgun tonu alır."""
+    yon = renk - zemin
+    boy = np.linalg.norm(yon)
+    if boy < 1:
+        return renk
+    fark = pikseller - zemin
+    izdusum = fark @ (yon / boy)
+    ayni = (np.linalg.norm(fark, axis=1) - izdusum < 2) & (izdusum >= boy)
+    return zemin + yon / boy * np.percentile(izdusum[ayni], 90) if ayni.any() else renk
+
+
+def renk_gruplari(rgb: np.ndarray, maske=None, bilinen: list[Grup] = ()) -> list[Grup]:
+    """Görseldeki ana renkleri K-Means ile bulur. Başlangıç merkezleri en sık renklerdir.
+
+    maske verilirse yalnızca o piksellerde, bilinen gruplardan farklı ince çizgi renkleri aranır.
+    """
+    destek = _destekli(rgb, 3) if maske is None else _destekli(rgb, 2) & maske
+    pikseller = rgb[destek]
+    if not len(pikseller):
+        return []
+    duz = (_aralik(rgb.astype(np.int16), 3) <= 10)[destek]
+    q = pikseller.astype(np.int32) >> 3
+    _, ters, sayi = np.unique(q[:, 0] << 10 | q[:, 1] << 5 | q[:, 2], return_inverse=True, return_counts=True)
+    ort = np.stack([np.bincount(ters, pikseller[:, k]) / sayi for k in range(3)], 1)
+    duz_sayi = np.bincount(ters, duz)
+    lab = rgb2lab(ort / 255)
+
+    merkezler = []  # kutu indeksleri
+    toplam, duz_toplam = [], []
+    for i in np.argsort(-sayi, kind="stable"):
+        if merkezler:
+            uzaklik = deltaE_ciede2000(lab[merkezler], lab[[i]])
+            j = int(uzaklik.argmin())
+            if uzaklik[j] < AYNI_RENK:
+                toplam[j] += sayi[i]
+                duz_toplam[j] += duz_sayi[i]
+                continue
+        if sayi[i] >= 15:
+            merkezler.append(i)
+            toplam.append(sayi[i])
+            duz_toplam.append(duz_sayi[i])
+
+    sabit = [np.array([255.0] * 3), np.array([0.0] * 3)] + [g.renk.astype(float) for g in bilinen]
+    sabit_lab = rgb2lab(np.array(sabit) / 255)
+    secilen, inceler = [], set()
+    ince_mi = [duz_toplam[j] < 0.05 * toplam[j] for j in range(len(merkezler))]
+    en_sik = bilinen[0].renk if bilinen else ort[merkezler[int(np.argmax(toplam))]] if merkezler else sabit[0]
+
+    def sira(j):
+        # Önce geniş alanlar (çoktan aza), sonra ince çizgiler (zeminden en farklı, yani en dolgun ton önce)
+        return (ince_mi[j], -np.linalg.norm(ort[merkezler[j]] - en_sik) if ince_mi[j] else -toplam[j])
+
+    for j in sorted(range(len(merkezler)), key=sira):
+        c, ince = ort[merkezler[j]], ince_mi[j]
+        if toplam[j] < 40 or (ince and _karisim_mi(c, sabit + [ort[k] for k in secilen])):
+            continue
+        # JPG sıkıştırması ince yerlerde aynı rengin sahte tonlarını üretir
+        if ince and secilen and deltaE_ciede2000(lab[secilen], lab[[merkezler[j]]]).min() < 2 * AYNI_RENK:
+            continue
+        if bilinen and deltaE_ciede2000(sabit_lab, lab[[merkezler[j]]]).min() < 2 * AYNI_RENK:
+            continue
+        secilen.append(merkezler[j])
+        if ince:
+            inceler.add(merkezler[j])
+    if not secilen:
+        return []
+
+    km = KMeans(len(secilen), init=lab[secilen], n_init=1).fit(lab, sample_weight=sayi)
+    notr = [i for i in secilen if notr_mu(ort[i])]
+    zemin = next((g.renk.astype(float) for g in bilinen if g.notr), ort[notr[0]] if notr else sabit[0])
+    gruplar = []
+    for k, i in enumerate(secilen):
+        # Merkeze yakın piksellerin ortalaması: kenar karışımları rengi kaydırmasın
+        uye = (km.labels_ == k) & (deltaE_ciede2000(lab, lab[[i]]) < AYNI_RENK)
+        if uye.any():
+            renk = np.average(ort[uye], axis=0, weights=sayi[uye])
+            if i in inceler and not notr_mu(renk):
+                renk = _ince_rengi(renk, zemin, pikseller)
+            renk = np.round(renk).astype(np.uint8)
+            gruplar.append(Grup(renk, bool(notr_mu(renk)), int(sayi[uye].sum())))
+    return gruplar
+
+
+def en_kotu_fark(a, b) -> np.ndarray:
+    """Kırmızı veya yeşil körlüğünde iki renk arasındaki en küçük fark (ΔE)."""
+    a, b = (np.asarray(x, np.uint8).reshape(1, -1, 3) for x in (a, b))
+    return np.min([renk_farki(simule_et(a, t), simule_et(b, t))[0] for t in TURLER], axis=0)
+
+
+def karisan_ciftler(gruplar: list[Grup]) -> list[tuple[int, int]]:
+    """Normal gözle farklı, renk körü gözüyle çok yakın olan grup çiftleri."""
+    ciftler = []
+    for i, a in enumerate(gruplar):
+        for j in range(i + 1, len(gruplar)):
+            b = gruplar[j]
+            if a.notr and b.notr:
+                continue
+            if renk_farki(a.renk, b.renk) >= NORMAL_FARK and en_kotu_fark(a.renk, b.renk)[0] < KARISMA_ESIGI:
+                ciftler.append((i, j))
+    return ciftler

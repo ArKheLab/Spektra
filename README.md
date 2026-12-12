@@ -2,9 +2,9 @@
 
 Kırmızı-yeşil renk körü üniversite öğrencileri için ders materyali asistanı. Öğrenci bir görsel veya PDF yükler; sistem ayırt edilemeyen renkleri bulur ve okunabilir hale getirir. Solda orijinal, sağda düzeltilmiş hali görünür.
 
-> **Durum:** Geliştirme aşamasında. Şu an çalışan: görsel/PDF yükleme ve deuteranopia simülasyonu. Renk tespiti, düzeltme ve yapay zekâ henüz yok; aşağıdaki akış hedeflenen halidir.
+> **Durum:** Geliştirme aşamasında. Şu an çalışan: görsel/PDF yükleme, karışan renkleri bulma, düzeltme ve renk geçişi uyarısı. Yapay zekâ (lejant okuma, Türkçe açıklama) henüz yok.
 
-![Solda orijinal grafik, sağda renk körü gözüyle simülasyonu](collab/reports/asama1.png)
+![Solda orijinal kırmızı-yeşil grafik, sağda düzeltilmiş hali](collab/reports/asama3.png)
 
 ## Çalıştırma
 
@@ -37,6 +37,8 @@ Yapay zekâ servisi kullanılamazsa tespit, simülasyon ve düzeltme onsuz çal�
 
 - Yalnızca kırmızı-yeşil renk körlüğü (deuteranopia, ikinci seçenek protanopia).
 - Yalnızca sade, düz renkli çubuk, çizgi ve pasta grafikler. Gradyanlı, gölgeli, 3B görseller ve fotoğraflar düzeltilmez, uyarı verilir.
+
+- Yazılar siyah, beyaz veya gri ise değişmez. Karışan bir renkle yazılmış yazılar, o renkle birlikte yeni renge geçer.
 
 ## Örnek veriler
 

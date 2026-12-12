@@ -11,8 +11,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
+from .duzeltme import duzelt
 from .goruntu import DosyaHatasi, sayfalara_cevir
-from .simulasyon import simule_et
 
 KOK = Path(__file__).parent
 EN_FAZLA_BOYUT = 20 * 1024 * 1024
@@ -41,9 +41,10 @@ def yukle(dosya: UploadFile = File(...)):
         sayfalar = sayfalara_cevir(veri)
     except DosyaHatasi as hata:
         raise HTTPException(400, str(hata)) from hata
-    return {
-        "sayfalar": [
-            {"no": no, "orijinal": png_adresi(s), "simulasyon": png_adresi(simule_et(s))}
-            for no, s in enumerate(sayfalar, 1)
-        ]
-    }
+    tercih = []  # aynı renk, PDF'in bütün sayfalarında mümkün olduğunca aynı yeni rengi alır
+    cevap = []
+    for no, sayfa in enumerate(sayfalar, 1):
+        sonuc = duzelt(sayfa, tercih)
+        duzeltilmis = png_adresi(sonuc.pop("gorsel"))
+        cevap.append({"no": no, "orijinal": png_adresi(sayfa), "duzeltilmis": duzeltilmis, **sonuc})
+    return {"sayfalar": cevap}

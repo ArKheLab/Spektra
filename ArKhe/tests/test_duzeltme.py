@@ -1,0 +1,145 @@
+"""Aşama 2 ve 3 kontrolleri: tespit, renk geçişi uyarısı, düzeltme, doğrulama."""
+import io
+from itertools import combinations
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image, ImageDraw
+
+from ArKhe.duzeltme import duzelt
+from ArKhe.goruntu import sayfalara_cevir
+from ArKhe.simulasyon import renk_farki
+from ArKhe.tespit import KARISMA_ESIGI, en_kotu_fark, notr_mu
+
+ORNEKLER = Path(__file__).parents[2] / "ornekler"
+KIRMIZI, YESIL, MAVI, TURUNCU = (214, 39, 40), (44, 160, 44), (0, 114, 178), (230, 159, 0)
+GRI = (128, 128, 128)
+
+
+def ornek(ad):
+    return sayfalara_cevir((ORNEKLER / ad).read_bytes())
+
+
+def cubuklar(*renkler):
+    """Her renkten bir çubuk ve bir lejant karesi; siyah yazı ve gri çizgi."""
+    resim = Image.new("RGB", (800, 400), "white")
+    c = ImageDraw.Draw(resim)
+    c.line((0, 380, 800, 380), fill=GRI, width=3)
+    for i, r in enumerate(renkler):
+        c.rectangle((20 + i * 90, 100 + i * 20, 90 + i * 90, 370), fill=r)
+        c.rectangle((700, 20 + i * 25, 720, 35 + i * 25), fill=r)
+        c.text((730, 20 + i * 25), f"Seri {i}", fill="black")
+    return np.asarray(resim)
+
+
+def yeni_renkler(once, sonra, renkler):
+    """Her kaynak rengin düzeltilmiş görselde aldığı renk; her yerde aynı olmalı."""
+    cikti = []
+    for r in renkler:
+        farkli = np.unique(sonra[(once == r).all(2)], axis=0)
+        assert len(farkli) == 1, f"{r} birden çok renge gitti"
+        cikti.append(farkli[0])
+    return cikti
+
+
+@pytest.mark.parametrize("ad", ["kampus_elektrik.png", "deney_sicaklik.png", "ulasim_pasta.png"])
+def test_ornekler_duzeliyor(ad):
+    once = ornek(ad)[0]
+    s = duzelt(once)
+    assert s["durum"] == "duzeltildi"
+    k, y = yeni_renkler(once, s["gorsel"], [KIRMIZI, YESIL])
+    assert en_kotu_fark(KIRMIZI, YESIL)[0] < KARISMA_ESIGI < en_kotu_fark(k, y)[0]
+
+
+@pytest.mark.parametrize("renkler", [
+    (KIRMIZI, YESIL),
+    (KIRMIZI, YESIL, MAVI),
+    (KIRMIZI, YESIL, MAVI, TURUNCU),
+    (KIRMIZI, YESIL, (86, 180, 233)),
+    (KIRMIZI, YESIL, (213, 94, 0)),
+    (KIRMIZI, YESIL, (0, 0, 255), (128, 0, 128)),
+])
+def test_yeni_renkler_diger_renklerle_karismiyor(renkler):
+    once = cubuklar(*renkler)
+    s = duzelt(once)
+    assert s["durum"] == "duzeltildi"
+    hepsi = yeni_renkler(once, s["gorsel"], renkler) + [np.array(x, np.uint8) for x in (GRI, (255,) * 3, (0,) * 3)]
+    for a, b in combinations(hepsi, 2):
+        assert renk_farki(a, b) >= KARISMA_ESIGI
+        assert en_kotu_fark(a, b)[0] >= KARISMA_ESIGI
+
+
+@pytest.mark.parametrize("ad", ["kampus_elektrik.png", "deney_sicaklik.png", "ulasim_pasta.png"])
+def test_beyaz_siyah_gri_degismiyor(ad):
+    once = ornek(ad)[0]
+    notr = notr_mu(once)
+    assert (duzelt(once)["gorsel"][notr] == once[notr]).all()
+
+
+def test_renk_gecisli_gorsel_duzeltilemez():
+    once = ornek("renk_gecisli.png")[0]
+    s = duzelt(once)
+    assert s["durum"] == "duzeltilemez"
+    assert "renk geçişi var" in s["mesaj"]
+    assert (s["gorsel"] == once).all()
+
+
+def test_sorunsuz_gorsele_dokunulmuyor():
+    once = cubuklar(MAVI, TURUNCU)
+    s = duzelt(once)
+    assert s["durum"] == "sorun_yok"
+    assert (s["gorsel"] == once).all()
+
+
+@pytest.mark.parametrize("kalite", [40, 60, 75, 90])
+def test_jpg_de_duzeliyor(kalite):
+    tampon = io.BytesIO()
+    Image.fromarray(ornek("kampus_elektrik.png")[0]).save(tampon, "JPEG", quality=kalite)
+    s = duzelt(sayfalara_cevir(tampon.getvalue())[0])
+    assert s["durum"] == "duzeltildi"
+    assert len(s["degisimler"]) == 2
+
+
+def test_bir_piksellik_cizgi_tamamen_degisiyor():
+    buyuk = Image.new("RGB", (3200, 1600), "white")
+    c = ImageDraw.Draw(buyuk)
+    c.line((100, 100, 3000, 900), fill="red", width=5)
+    c.line((100, 1500, 3000, 700), fill="green", width=5)
+    c.line((100, 1200, 3000, 1200), fill="red", width=6)
+    c.line((100, 300, 3000, 300), fill="green", width=6)
+    once = np.asarray(buyuk.resize((800, 400), Image.Resampling.BOX))
+    s = duzelt(once)
+    assert s["durum"] == "duzeltildi"
+    fark = np.abs(s["gorsel"].astype(int) - once).max(2)
+    belirgin = np.ptp(once.astype(int), axis=2) > 90
+    assert (fark[belirgin] > 15).mean() > 0.97
+
+
+def test_kalin_cubuklarin_yanindaki_ince_cizgiler_de_bulunuyor():
+    resim = Image.fromarray(cubuklar(MAVI, TURUNCU))
+    c = ImageDraw.Draw(resim)
+    c.line((10, 40, 600, 40), fill=KIRMIZI, width=1)
+    c.line((10, 60, 600, 60), fill=YESIL, width=1)
+    once = np.asarray(resim)
+    s = duzelt(once)
+    assert s["durum"] == "duzeltildi"
+    k, y = yeni_renkler(once, s["gorsel"], [KIRMIZI, YESIL])
+    assert en_kotu_fark(k, y)[0] >= KARISMA_ESIGI
+
+
+def test_pdf_sayfalarinda_ayni_renk_ayni_hedefe_gidiyor():
+    tercih = []
+    sonuclar = [duzelt(s, tercih) for s in ornek("ders_notu.pdf")]
+    esler = [{d["eski"]["ad"]: d["yeni"]["hex"] for d in s["degisimler"]} for s in sonuclar]
+    assert esler[0] == esler[1] and len(esler[0]) == 2
+
+
+def test_cok_renkli_gorselde_cokmuyor():
+    renkler = [tuple(int(x) for x in r) for r in np.random.default_rng(1).integers(0, 255, (7, 3))]
+    assert duzelt(cubuklar(*renkler))["durum"] in {"duzeltildi", "uyari", "duzeltilemez", "sorun_yok"}
+
+
+def test_bos_sayfa_ve_kucuk_gorsel():
+    for boyut in ((1, 1, 3), (200, 300, 3)):
+        assert duzelt(np.full(boyut, 255, np.uint8))["durum"] == "sorun_yok"

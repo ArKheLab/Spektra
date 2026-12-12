@@ -12,9 +12,9 @@ Kırmızı-yeşil renk körü üniversite öğrencisi. Öğretmen onayı YOK.
 2. KARMAŞIKLIK KONTROLÜ: Görselde renk geçişi (gradyan, gölge, fotoğraf, 3B) var mı ölçülür (örn. nicemlenmiş renk sayısı / komşu piksellerde çok sayıda yakın ton). Varsa o görsel/sayfa DÜZELTİLMEZ; "Bu görselde renk geçişi var, güvenle düzeltemiyoruz" uyarısı gösterilir ve orijinal olduğu gibi kalır. Asla zorla düzeltme yapılmaz. (Zaman kalırsa: sorunlu bölgeleri kutuyla işaretle, sade kısımları düzelt.)
 3. TESPİT (ölçüme dayalı): K-Means (scikit-learn) ile ana renk grupları bulunur. Gruplar daltonlens ile deuteranopia simülasyonundan geçirilir. Simülasyonda birbirine çok yaklaşan renk çiftleri (ΔE eşiği) "renk körünün ayırt edemeyeceği çiftler" olarak raporlanır.
 4. YAPAY ZEKÂ (görsel model, Gemini): Görseli inceler ve katı JSON döndürür: hangi renk grubu hangi veriyi temsil ediyor (lejanttan), grafiğin başlığı ve sade Türkçe açıklaması, okuyabildiği değerler; emin olmadığı her şey `"kontrol_gerekli": true`.
-5. DÜZELTME: Yalnızca karışan renk grupları, yapay zekânın eşleştirmesine göre Okabe-Ito paletine boyanır. Aynı kaynak renk her yerde aynı hedef renge (lejant tutarlı kalır). Beyaz, siyah, gri DEĞİŞMEZ. Kenar pikselleri uzaklık ağırlıklı karıştırılır. Değerlere/yazılara asla dokunulmaz.
+5. DÜZELTME: Yalnızca karışan renk grupları, yapay zekânın eşleştirmesine göre Okabe-Ito paletine boyanır. Yeni renkler görseldeki DİĞER RENKLERLE KARIŞMAZ (hem kırmızı hem yeşil körlüğü için ölçülür). Aynı kaynak renk her yerde aynı hedef renge (lejant tutarlı kalır). Beyaz, siyah, gri DEĞİŞMEZ. Kenar pikselleri uzaklık ağırlıklı karıştırılır. Değerlere/yazılara asla dokunulmaz.
 6. DOĞRULAMA: Düzeltilmiş görsel tekrar simülasyondan geçirilir; karışan çiftler artık ayırt ediliyorsa "düzeltildi", hâlâ karışıyorsa uyarı verilir.
-7. EKRAN: Sol = orijinal, sağ = düzeltilmiş. Altta: tespit edilen sorunlar, Türkçe açıklama, (ek bilgi olarak) yapay zekânın okuduğu değerler tablosu, kontrol gerekli işaretleriyle. Bir düğmeyle orijinalin renk körü gözüyle simülasyonu gösterilebilir.
+7. EKRAN: Sol = orijinal, sağ = düzeltilmiş. Altta: tespit edilen sorunlar, Türkçe açıklama, (ek bilgi olarak) yapay zekânın okuduğu değerler tablosu, kontrol gerekli işaretleriyle. Simülasyon EKRANDA GÖSTERİLMEZ (Görkem, 12.12): yalnızca tespit ve doğrulama için arka planda kullanılır.
 
 ## Kapsam
 - SADECE kırmızı-yeşil renk körlüğü. Varsayılan deuteranopia, ikinci seçenek protanopia. Tritanopia kapsam dışı.
@@ -34,7 +34,7 @@ Kırmızı-yeşil renk körü üniversite öğrencisi. Öğretmen onayı YOK.
 2. **Tespit + karmaşıklık kontrolü:** K-Means, karışan çift raporu, renk geçişi uyarısı. Kontrol: sade grafikte çiftler bulunuyor, renk geçişli görselde uyarı çıkıyor.
 3. **Düzeltme + doğrulama:** Okabe-Ito boyama, tekrar simülasyon kontrolü. Kontrol: düzeltilmiş görselde seriler ayırt ediliyor. BİTİNCE: çalışan sürümü commit et.
 4. **Yapay zekâ:** JSON şeması, seri-renk eşleştirmesi, Türkçe açıklama, değer tablosu, önbellek, çökmeme. Kontrol: örneklerde açıklama doğru.
-5. **Arayüz cilası:** sol/sağ görünüm düzgün, simülasyon düğmesi, uyarılar anlaşılır.
+5. **Arayüz cilası:** sol/sağ görünüm düzgün, uyarılar anlaşılır.
 
 Ekler (yalnızca 1-5 sağlamsa): sorunlu bölgeleri kutuyla işaretleme, önce/sonra sürgüsü, protanopia sekmesi.
 
