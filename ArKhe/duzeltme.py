@@ -120,8 +120,28 @@ def _zemin(gruplar):
     return max((g for g in gruplar if g.notr), key=lambda g: g.piksel, default=Grup(np.array([255] * 3), True, 0)).renk
 
 
+def _cerceve_ici(rgb):
+    """Dört yandaki düz, nötr çerçevenin içindeki renkli paneli bulur."""
+    if not notr_mu(rgb[0, 0]):
+        return rgb
+    a = rgb.astype(np.int16)
+    icerik = np.abs(a - a[0, 0]).max(2) > 12
+    satirlar = np.flatnonzero(icerik.any(1))
+    sutunlar = np.flatnonzero(icerik.any(0))
+    if not satirlar.size or not sutunlar.size:
+        return rgb
+    ust, alt = satirlar[[0, -1]]
+    sol, sag = sutunlar[[0, -1]]
+    if 0 < ust < alt < rgb.shape[0] - 1 and 0 < sol < sag < rgb.shape[1] - 1:
+        koseler = a[[ust, ust, alt, alt], [sol, sag, sol, sag]]
+        if not notr_mu(koseler[0]) and np.abs(koseler - koseler[0]).max() <= 12:
+            return rgb[ust:alt + 1, sol:sag + 1]
+    return rgb
+
+
 def _zemini_isaretle(rgb, gruplar):
-    """Görselin kenar şeridinin yarısından fazlası tek bir renkli gruptaysa zemin odur."""
+    """Renkli panelin kenarlarını kaplayan rengi zemin olarak işaretler."""
+    rgb = _cerceve_ici(rgb)
     h, w = rgb.shape[:2]
     pay = max(2, min(h, w) // 25)
     serit = np.ones((h, w), bool)
