@@ -3,12 +3,12 @@ import colorsys
 from itertools import combinations
 
 import numpy as np
-from scipy.ndimage import maximum_filter
+from scipy.ndimage import find_objects, label, maximum_filter
 from skimage.color import lab2rgb, rgb2lab
 
 from .simulasyon import renk_farki
 from .tespit import (
-    EN_FAZLA_RENK, KARISMA_ESIGI, Grup, cok_tonlu_mu, en_kotu_fark, gecis_var_mi, karisan_ciftler, notr_mu, renk_gruplari,
+    AYNI_RENK, EN_FAZLA_RENK, KARISMA_ESIGI, Grup, cok_tonlu_mu, en_kotu_fark, gecis_var_mi, karisan_ciftler, notr_mu, renk_gruplari,
     yazi_pikselleri, yumusak_cizgiler,
 )
 
@@ -285,6 +285,34 @@ def _olculen_renkler(orijinal, duzeltilmis, gruplar):
     return renkler
 
 
+def _kucuk_isaretler_karisiyor_mu(rgb, yeni, gruplar, renkler):
+    """Ana gruplarda kaçan, JPG'de bile doygun çekirdeği olan küçük işaretleri doğrular."""
+    doygunluk = np.ptp(rgb, axis=2)
+    parcalar, _ = label(doygunluk >= 60, np.ones((3, 3)))
+    adaylar, olcumler = list(gruplar), list(renkler)
+    for no, alan in enumerate(find_objects(parcalar), 1):
+        yukseklik, genislik = (d.stop - d.start for d in alan)
+        if not (3 <= min(yukseklik, genislik) and max(yukseklik, genislik) <= 30):
+            continue
+        maske = parcalar[alan] == no
+        adet = int(maske.sum())
+        if adet < 12:
+            continue
+        # Sıkıştırma taşmasının etkisini azaltmak için çekirdeği karşılaştır.
+        maske &= doygunluk[alan] >= np.percentile(doygunluk[alan][maske], 70)
+        eski = np.median(rgb[alan][maske], axis=0).astype(np.uint8)
+        if any(renk_farki(eski, g.renk) < AYNI_RENK for g in adaylar):
+            continue
+        adaylar.append(Grup(eski, False, adet))
+        olcumler.append(np.median(yeni[alan][maske], axis=0).astype(np.uint8))
+        if len(adaylar) - len(gruplar) > EN_FAZLA_RENK:
+            return True
+    return len(adaylar) > len(gruplar) and any(
+        j >= len(gruplar) and en_kotu_fark(olcumler[i], olcumler[j])[0] < KARISMA_ESIGI
+        for i, j in karisan_ciftler(adaylar)
+    )
+
+
 def _rapor(gruplar, renkler, hedefler, ciftler) -> dict:
     """Düzeltilmiş görselden ölçülen renklerle erişilebilirlik raporu."""
     adlar = [ADLAR[hedefler[i]] if i in hedefler else renk_adi(r) for i, r in enumerate(renkler)]
@@ -396,6 +424,8 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
         return bitir("uyari", "Görselin bazı renkli yerlerini düzeltemedik. Dikkatli okuyun.")
     if en_yakin < KARISMA_ESIGI or any(tablo[i, j] < KARISMA_ESIGI for i, j in ciftler):
         return bitir("uyari", "Renkleri değiştirdik ama bazıları hâlâ birbirine yakın. Dikkatli okuyun.")
+    if _kucuk_isaretler_karisiyor_mu(rgb, yeni_gorsel, gruplar, renkler):
+        return bitir("uyari", "Görseldeki bazı küçük işaretlerin renklerini doğrulayamadık. Dikkatli okuyun.")
     if tercih is not None:
         tercih.extend((gruplar[i].renk, k) for i, k in hedefler.items())
     return bitir("duzeltildi", "Karışan renkler düzeltildi ve diğer renklerle karışmadığı ölçüldü.")

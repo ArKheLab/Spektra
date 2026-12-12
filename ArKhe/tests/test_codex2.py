@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 
 from ArKhe.duzeltme import kontrast
 from ArKhe.sunucu import app
-from test_codex import coz, fark, kodla, yukle
+from test_codex import bloklar, coz, fark, kodla, yukle
 
 
 @pytest.mark.parametrize("duzeltilebilir_cift_var", [False, True])
@@ -51,3 +51,20 @@ def test_cerceveli_renkli_gorselde_kontrast_figurin_zemininden_olculur(dis_cerce
     for x in (60, 170, 270):
         renk = sonuc[60, x]
         assert oranlar["#%02x%02x%02x" % tuple(renk)] == round(kontrast(renk, zemin), 1)
+
+
+@pytest.mark.parametrize("yari_cap, kalite", [(4, 95), (7, 95), (12, 40)])
+def test_jpgde_kucuk_isaretler_karisirken_basari_verilmez(yari_cap, kalite):
+    resim = bloklar()
+    ciz = ImageDraw.Draw(resim)
+    n = yari_cap
+    ciz.ellipse((30-n, 15-n, 30+n, 15+n), fill=(0, 90, 220))
+    ciz.polygon([(60-n, 15+n), (60, 15-n), (60+n, 15+n)], fill=(90, 60, 220))
+    with TestClient(app) as istemci:
+        [sayfa] = yukle(istemci, kodla(resim, "JPEG", quality=kalite), "isaret.jpg").json()["sayfalar"]
+
+    kaynak, sonuc = (coz(sayfa[k]) for k in ("orijinal", "duzeltilmis"))
+    assert fark(kaynak[15, 30], kaynak[15, 60]) < 12
+    assert sayfa["durum"] == "uyari" or (
+        sayfa["durum"] == "duzeltildi" and fark(sonuc[15, 30], sonuc[15, 60]) >= 12
+    )
