@@ -342,6 +342,8 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
         return bitir("sorun_yok", "Karışan renk bulunamadı, değişiklik gerekmedi.")
 
     degisecek = sorted({i for c in ciftler for i in c if not gruplar[i].notr and not gruplar[i].zemin})
+    if not degisecek:
+        return bitir("uyari", "Bazı renkler hâlâ birbirine yakın. Zemin ve gri tonları değiştirmedik.")
     _, hedefler = _hedef_sec(gruplar, degisecek, tercih)  # karışmayan renklere asla dokunulmaz
 
     def cift_bilgisi(renkler):
@@ -372,7 +374,7 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
     en_yakin = min(tablo[i, j] for i in hedefler for j in range(len(r)) if j != i)
     if dokunulmayan.sum() > EN_FAZLA_DOKUNULMAYAN * renkli_sayi:
         return bitir("uyari", "Görselin bazı renkli yerlerini düzeltemedik. Dikkatli okuyun.")
-    if en_yakin < KARISMA_ESIGI:
+    if en_yakin < KARISMA_ESIGI or any(tablo[i, j] < KARISMA_ESIGI for i, j in ciftler):
         return bitir("uyari", "Renkleri değiştirdik ama bazıları hâlâ birbirine yakın. Dikkatli okuyun.")
     if tercih is not None:
         tercih.extend((gruplar[i].renk, k) for i, k in hedefler.items())
