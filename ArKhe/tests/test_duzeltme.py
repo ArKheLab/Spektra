@@ -89,6 +89,7 @@ def test_parlaklik_farki_en_az_20():
     assert abs(a - b) >= 20
     assert en_kotu_fark(*yeni)[0] >= KARISMA_ESIGI
     assert s["rapor"]["parlaklik"]["yeterli"]
+    assert all(k["yeterli"] for k in s["rapor"]["kontrast"])
     assert s["rapor"]["parlaklik"]["en_dusuk"]["fark"] == round(float(abs(a - b)), 1)
     # Siyah-beyaz önizlemede de aynı fark kalır ve görsel gerçekten gridir
     gri = siyah_beyaz(s["gorsel"])
@@ -126,10 +127,28 @@ def test_alti_renk_birbirinden_ayriliyor():
         assert en_kotu_fark(a, b)[0] >= KARISMA_ESIGI
 
 
-def test_palet_yetmezse_duzeltildi_denmiyor():
-    """Altı renk ve yakın bir gri birlikteyken yeterli ayrım bulunamıyor: uyarı verilmeli."""
-    assert duzelt(cubuklar(*ALTI_RENK, cizgi=GRI))["durum"] == "uyari"
+def test_karismayan_renklere_dokunulmuyor():
+    renkler = (KIRMIZI, YESIL, MAVI, (90, 200, 250))
+    once = cubuklar(*renkler)
+    s = duzelt(once)
+    assert s["durum"] == "duzeltildi"
+    yeni = yeni_renkler(once, s["gorsel"], renkler)
+    assert (yeni[2] == MAVI).all() and (yeni[3] == renkler[3]).all()
+    assert not (yeni[0] == KIRMIZI).all() and not (yeni[1] == YESIL).all()
 
+
+def test_ayrilmayan_renge_duzeltildi_denmiyor(monkeypatch):
+    """Seçim başarısız olsa bile son ölçüm bunu yakalamalı: iki seri aynı renge giderse uyarı."""
+    monkeypatch.setattr("ArKhe.duzeltme._hedef_sec", lambda g, degisecek, t: (0.0, {i: 0 for i in degisecek}))
+    assert duzelt(cubuklar(KIRMIZI, YESIL))["durum"] == "uyari"
+
+
+def test_yeni_renkler_soluk_degil_ve_adlari_farkli():
+    for renkler in ((KIRMIZI, YESIL), (KIRMIZI, YESIL, MAVI), ALTI_RENK):
+        s = duzelt(cubuklar(*renkler, cizgi="black"))
+        assert min(k["oran"] for k in s["rapor"]["kontrast"] if k["degisti"]) >= 2
+        adlar = [d["yeni"]["ad"] for d in s["degisimler"]]
+        assert len(set(adlar)) == len(adlar)
 
 def test_soluk_zemin_gecisi_ve_hafif_doku_duzeltmeyi_engellemiyor():
     duz = cubuklar(KIRMIZI, YESIL).astype(float)
@@ -149,13 +168,14 @@ def test_sorunsuz_gorsele_dokunulmuyor():
     assert (s["gorsel"] == once).all()
 
 
-@pytest.mark.parametrize("kalite", [40, 60, 75, 90])
+@pytest.mark.parametrize("kalite", [30, 40, 50, 60, 75, 90])
 def test_jpg_de_duzeliyor(kalite):
     tampon = io.BytesIO()
     Image.fromarray(ornek("kampus_elektrik.png")[0]).save(tampon, "JPEG", quality=kalite)
     s = duzelt(sayfalara_cevir(tampon.getvalue())[0])
     assert s["durum"] == "duzeltildi"
     assert len(s["degisimler"]) == 2
+    assert len(s["rapor"]["kontrast"]) == 2  # sahte üçüncü renk yok
 
 
 def test_bir_piksellik_cizgi_tamamen_degisiyor():

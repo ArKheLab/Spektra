@@ -134,7 +134,7 @@ def renk_gruplari(rgb: np.ndarray, maske=None, bilinen: list[Grup] = ()) -> list
 
     sabit = [np.array([255.0] * 3), np.array([0.0] * 3)] + [g.renk.astype(float) for g in bilinen]
     sabit_lab = rgb2lab(np.array(sabit) / 255)
-    secilen, inceler = [], set()
+    secilen, secilen_toplam, inceler = [], [], set()
     ince_mi = [duz_toplam[j] < 0.05 * toplam[j] for j in range(len(merkezler))]
     en_sik = bilinen[0].renk if bilinen else ort[merkezler[int(np.argmax(toplam))]] if merkezler else sabit[0]
 
@@ -147,11 +147,15 @@ def renk_gruplari(rgb: np.ndarray, maske=None, bilinen: list[Grup] = ()) -> list
         if toplam[j] < 40 or (ince and _karisim_mi(c, sabit + [ort[k] for k in secilen])):
             continue
         # JPG sıkıştırması ince yerlerde aynı rengin sahte tonlarını üretir
-        if ince and secilen and deltaE_ciede2000(lab[secilen], lab[[merkezler[j]]]).min() < 2 * AYNI_RENK:
-            continue
+        if secilen:
+            uzaklik = deltaE_ciede2000(lab[secilen], lab[[merkezler[j]]])
+            yakin = int(uzaklik.argmin())
+            if uzaklik[yakin] < 2 * AYNI_RENK and (ince or toplam[j] < 0.05 * secilen_toplam[yakin]):
+                continue
         if bilinen and deltaE_ciede2000(sabit_lab, lab[[merkezler[j]]]).min() < 2 * AYNI_RENK:
             continue
         secilen.append(merkezler[j])
+        secilen_toplam.append(toplam[j])
         if ince:
             inceler.add(merkezler[j])
     if not secilen:

@@ -113,8 +113,8 @@ function raporGoster(r) {
      p.cift_sayisi > 1 ? `: ${p.cift_sayisi} renk çiftinden ${p.yeterli_sayisi} tanesi yeterli` : ""],
     ["En yakın: ", renk(p.en_dusuk.a), " ile ", renk(p.en_dusuk.b), `, fark ${sayi(p.en_dusuk.fark)}`],
   ] : [["Karşılaştırılacak ikinci bir renkli seri yok"]], `Parlaklık (L*) 0 ile 100 arasıdır. ${p.esik} ve üzeri fark yeterli sayılır.`);
-  bolum("Beyaz zeminle kontrast", r.kontrast.map((k) => [
-    renk(k), `: ${sayi(k.oran)} ${k.yeterli ? "✓ Yeterli" : "⚠ Düşük, ince çizgi ve yazıda soluk kalabilir"}`,
+  bolum(`Zeminle kontrast (zemin: ${r.zemin})`, r.kontrast.map((k) => [
+    renk(k), `${k.degisti ? "" : " (değiştirilmedi)"}: ${sayi(k.oran)} ${k.yeterli ? "✓ Yeterli" : "⚠ Düşük, ince çizgi ve yazıda soluk kalabilir"}`,
   ]), `${r.kontrast_esik} ve üzeri yeterli sayılır (WCAG, grafik öğeleri).`);
   return kutu;
 }

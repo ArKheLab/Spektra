@@ -1,6 +1,6 @@
 """Karışan renkleri, görseldeki diğer renklerle karışmayan Okabe-Ito renklerine çevirir."""
 import colorsys
-from itertools import combinations, permutations
+from itertools import combinations
 
 import numpy as np
 from scipy.ndimage import maximum_filter
@@ -20,12 +20,13 @@ OKABE_ITO = {
     "pembe": (204, 121, 167),
     "sarı": (240, 228, 66),  # beyaz zeminde soluk kalır, yalnızca başka çare yoksa kullanılır
 }
-ADLAR = list(OKABE_ITO)
-PALET = np.array([OKABE_ITO[a] for a in ADLAR], np.uint8)
+KOYU_TONLAR = (32, 39, 46, 53, 60)  # L* hedefleri; aynı rengin parlaklığı ayarlanmış halleri
+ACIK_TONLAR = (75, 82)
 EN_FAZLA_DOKUNULMAYAN = 0.03  # renkli piksellerin bundan fazlası düzeltilemediyse uyarı verilir
 YETERLI_FARK = 40  # en yakın iki renk bu kadar ayrıysa orijinale yakın renkler tercih edilir
 PARLAKLIK_FARKI = 20  # seriler arasında istenen en az parlaklık farkı (CIELAB L*)
-YETERLI_KONTRAST = 3  # beyaz zeminde grafik öğeleri için WCAG 2.1 alt sınırı
+EN_AZ_KONTRAST = 2  # bundan soluk renk (sarı dışında) hiç seçilmez
+YETERLI_KONTRAST = 3  # zeminle, grafik öğeleri için WCAG 2.1 alt sınırı
 
 
 def renk_adi(rgb) -> str:
@@ -57,11 +58,12 @@ def parlaklik(renkler) -> np.ndarray:
     return rgb2lab(np.asarray(renkler, np.uint8).reshape(1, -1, 3))[0, :, 0]
 
 
-def beyazla_kontrast(rgb) -> float:
-    """WCAG kontrast oranı: 1 (görünmez) ile 21 (siyah) arası."""
-    c = np.asarray(rgb, float) / 255
+def kontrast(rgb, zemin) -> float:
+    """WCAG kontrast oranı: 1 (görünmez) ile 21 (beyaz üstünde siyah) arası."""
+    c = np.array([rgb, zemin], float) / 255
     dogrusal = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
-    return float(1.05 / (dogrusal @ [0.2126, 0.7152, 0.0722] + 0.05))
+    koyu, acik = sorted(dogrusal @ [0.2126, 0.7152, 0.0722] + 0.05)
+    return float(acik / koyu)
 
 
 def siyah_beyaz(rgb: np.ndarray) -> np.ndarray:
@@ -71,40 +73,98 @@ def siyah_beyaz(rgb: np.ndarray) -> np.ndarray:
     return np.round(lab2rgb(lab) * 255).astype(np.uint8)
 
 
-def _hedef_sec(gruplar, degisecek, tercih):
-    """degisecek gruplara farklı palet renkleri atar. (en küçük fark, {grup: palet no}) döndürür."""
-    eski = np.array([gruplar[i].renk for i in degisecek])
-    kalan = [g.renk for i, g in enumerate(gruplar) if i not in degisecek]
-    ic = _fark_tablosu(PALET, PALET)
-    dis = _fark_tablosu(PALET, np.array(kalan)).min(1) if kalan else np.full(len(PALET), 100.0)
-    benzerlik = renk_farki(np.repeat(eski, len(PALET), 0)[None], np.tile(PALET, (len(eski), 1))[None])
-    benzerlik = benzerlik.reshape(len(eski), len(PALET))
-    L = parlaklik(PALET)
-    sabit_L = [x for g in gruplar if not g.notr and not any(g is gruplar[i] for i in degisecek)
-               for x in parlaklik(g.renk)]
-    en_iyi = (-1.0, None)
-    for renk_sayisi in (len(PALET) - 1, len(PALET)):  # önce sarısız dene
-        puan_iyi = None
-        for p in permutations(range(renk_sayisi), len(degisecek)):
-            fark = min([dis[k] for k in p] + [ic[a, b] for a, b in combinations(p, 2)])
-            parlak = min(
-                [abs(L[a] - L[b]) for a, b in combinations(p, 2)] + [abs(L[k] - x) for k in p for x in sabit_L],
-                default=100,
-            )
-            # Önce ayırt edilebilirlik (ΔE eşiği), sonra parlaklık farkı, sonra daha büyük ΔE,
-            # belgedeki önceki seçimle aynılık ve orijinale yakınlık
-            ayni = sum(
-                any(h == k and renk_farki(e, r) < 3 for r, h in tercih) for e, k in zip(eski, p)
-            ) if tercih else 0
-            puan = (fark >= KARISMA_ESIGI, parlak >= PARLAKLIK_FARKI, min(fark, YETERLI_FARK), ayni, -sum(benzerlik[i, k] for i, k in enumerate(p)))
-            if puan_iyi is None or puan > puan_iyi:
-                puan_iyi, tur_iyi = puan, (float(fark), dict(zip(degisecek, p)))
-        if puan_iyi is not None and tur_iyi[0] > en_iyi[0]:
-            en_iyi = tur_iyi
-        if en_iyi[0] >= KARISMA_ESIGI:
-            break
-    return en_iyi
+def _tonla(rgb, hedef_L):
+    """Rengin tonunu koruyup parlaklığını hedef L* değerine getirir (siyaha veya beyaza doğru)."""
+    rgb = np.asarray(rgb, float)
+    uc = 0.0 if parlaklik(rgb)[0] > hedef_L else 255.0
+    adaylar = np.round(rgb + np.linspace(0, 1, 201)[:, None] * (uc - rgb)).astype(np.uint8)
+    return adaylar[np.abs(parlaklik(adaylar) - hedef_L).argmin()]
 
+
+def _palet_kur():
+    """Okabe-Ito renkleri ve tonları. Sarı en sonda ve tonsuz: yalnızca son çare."""
+    renkler, adlar, tonlar = [], [], []
+    for ton, (ad, rgb) in enumerate(OKABE_ITO.items()):
+        renkler.append(np.array(rgb, np.uint8))
+        adlar.append(ad)
+        if ad == "sarı":
+            continue
+        L = parlaklik(rgb)[0]
+        if ad != "açık mavi":  # koyusu "mavi" ile aynı
+            for hedef in (t for t in KOYU_TONLAR if t < L - 4):
+                renkler.append(_tonla(rgb, hedef))
+                adlar.append("koyu " + ad)
+        if ad != "mavi":  # açığı "açık mavi" ile aynı
+            for hedef in (t for t in ACIK_TONLAR if t > L + 4):
+                renkler.append(_tonla(rgb, hedef))
+                adlar.append("çok açık mavi" if ad == "açık mavi" else "açık " + ad)
+        tonlar += [ton] * (len(adlar) - len(tonlar))
+    return np.array(renkler), adlar, tonlar + [len(OKABE_ITO) - 1]
+
+
+PALET, ADLAR, PALET_TON = _palet_kur()
+PALET_L = parlaklik(PALET)
+PALET_FARK = _fark_tablosu(PALET, PALET)
+ANA_RENKLER = [ADLAR.index(ad) for ad in OKABE_ITO]
+SARI = ADLAR.index("sarı")
+ARAMA_GENISLIGI = 300  # her adımda akılda tutulan en iyi seçim sayısı
+
+
+def _zemin(gruplar):
+    """Görselin zemin rengi: en geniş beyaz/siyah/gri alan."""
+    return max((g for g in gruplar if g.notr), key=lambda g: g.piksel, default=Grup(np.array([255] * 3), True, 0)).renk
+
+
+def _seri_mi(g, zemin) -> bool:
+    """Zeminden zor ayrılan soluk lekeler (JPG paraziti gibi) seri sayılmaz."""
+    return not g.notr and renk_farki(g.renk, zemin) >= KARISMA_ESIGI
+
+
+def _hedef_sec(gruplar, degisecek, tercih):
+    """Yalnızca degisecek gruplara farklı palet renkleri atar. (en küçük fark, {grup: palet no}) döndürür."""
+    kalan = [g for i, g in enumerate(gruplar) if i not in degisecek]
+    dis = _fark_tablosu(PALET, np.array([g.renk for g in kalan])).min(1) if kalan else np.full(len(PALET), 100.0)
+    zemin = _zemin(gruplar)
+    renkli_L = np.array([parlaklik(g.renk)[0] for g in kalan if _seri_mi(g, zemin)])
+    dis_L = np.abs(PALET_L[:, None] - renkli_L).min(1) if len(renkli_L) else np.full(len(PALET), 100.0)
+    oran = np.array([kontrast(r, zemin) for r in PALET])
+    kontrastli = oran >= YETERLI_KONTRAST
+    uygun = [k for k in range(len(PALET)) if oran[k] >= EN_AZ_KONTRAST or k == SARI]
+    benzerlik = [renk_farki(np.tile(gruplar[i].renk, (len(PALET), 1))[None], PALET[None])[0] for i in degisecek]
+    onceki = [{h for r, h in tercih or [] if renk_farki(gruplar[i].renk, r) < 3} for i in degisecek]
+
+    def puan(durum, tonlu):
+        fark, parlak, kontrast_var, ayni, uzaklik, _ = durum
+        ayri_ton = len({PALET_TON[k] for k in durum[-1]})
+        # Önce ayırt edilebilirlik (ΔE eşiği), sonra her seriye ayrı ton, sonra parlaklık farkı, sonra zeminle
+        # kontrast (yalnızca tonlar ayarlanabiliyorsa), sonra daha büyük ΔE, belgedeki önceki seçimle aynılık, orijinale yakınlık
+        return (fark >= KARISMA_ESIGI, ayri_ton, parlak >= PARLAKLIK_FARKI, tonlu and kontrast_var,
+                min(fark, YETERLI_FARK), ayni, -uzaklik)
+
+    def ara(adaylar, tonlu=False):
+        """(en küçük fark, en küçük parlaklık farkı, seçim)"""
+        durumlar = [(100.0, 100.0, True, 0, 0.0, ())]
+        for n in range(len(degisecek)):
+            durumlar = sorted((
+                (min([fark, dis[k]] + [PALET_FARK[k, o] for o in secim]),
+                 min([parlak, dis_L[k]] + [abs(PALET_L[k] - PALET_L[o]) for o in secim]),
+                 bool(kontrast_var and kontrastli[k]), ayni + (k in onceki[n]), uzaklik + benzerlik[n][k], (*secim, k))
+                for fark, parlak, kontrast_var, ayni, uzaklik, secim in durumlar
+                for k in adaylar if k not in secim
+            ), key=lambda s: puan(s, tonlu), reverse=True)[:ARAMA_GENISLIGI]
+        return (float(durumlar[0][0]), float(durumlar[0][1]), durumlar[0][-1]) if durumlar else (-1.0, 0.0, None)
+
+    # Ayarlanmış tonlar yalnızca parlaklık kuralını sağlıyorsa kullanılır. Sağlanamıyorsa canlı ana
+    # renklere dönülür; onlar da ayrışmıyorsa sırayla sarı ve bütün tonlar denenir.
+    tonlu = ara([k for k in uygun if k != SARI], tonlu=True)
+    secenekler = [tonlu] if tonlu[0] >= KARISMA_ESIGI and tonlu[1] >= PARLAKLIK_FARKI else []
+    for adaylar in ([k for k in ANA_RENKLER if k != SARI], ANA_RENKLER):
+        if not secenekler or secenekler[-1][0] < KARISMA_ESIGI:
+            secenekler.append(ara(adaylar))
+    if secenekler[-1][0] < KARISMA_ESIGI:
+        secenekler.append(tonlu)
+    fark, _, secim = max(secenekler, key=lambda s: s[0])
+    return fark, dict(zip(degisecek, secim))
 
 def _boya(rgb, gruplar, hedefler):
     """Her pikseli en iyi açıklayan iki ana rengin karışımına ayırıp o oranda yeni renge taşır.
@@ -174,7 +234,8 @@ def _rapor(gruplar, renkler, hedefler, ciftler) -> dict:
     adlar = [ADLAR[hedefler[i]] if i in hedefler else renk_adi(r) for i, r in enumerate(renkler)]
     kisa = [{"ad": a, "hex": _hex(r)} for a, r in zip(adlar, renkler)]
     L = parlaklik(renkler)
-    seriler = [i for i, g in enumerate(gruplar) if not g.notr]
+    zemin = _zemin(gruplar)
+    seriler = [i for i, g in enumerate(gruplar) if i in hedefler or _seri_mi(g, zemin)]
     farklar = sorted(
         (float(abs(L[i] - L[j])), i, j) for i, j in combinations(seriler, 2) if i in hedefler or j in hedefler
     )
@@ -189,10 +250,11 @@ def _rapor(gruplar, renkler, hedefler, ciftler) -> dict:
             if farklar else None,
             "yeterli": all(f >= PARLAKLIK_FARKI for f, _, _ in farklar),
         },
+        "zemin": renk_adi(zemin),
         "kontrast_esik": YETERLI_KONTRAST,
         "kontrast": [
-            {**kisa[i], "oran": round(beyazla_kontrast(renkler[i]), 1),
-             "yeterli": beyazla_kontrast(renkler[i]) >= YETERLI_KONTRAST} for i in seriler
+            {**kisa[i], "oran": round(kontrast(renkler[i], zemin), 1), "degisti": i in hedefler,
+             "yeterli": kontrast(renkler[i], zemin) >= YETERLI_KONTRAST} for i in seriler
         ],
     }
 
@@ -213,7 +275,12 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
     renkli_sayi = int((~notr_mu(rgb)).sum())
     _, bilinmeyen = _boya(rgb, gruplar, {})
     if bilinmeyen.any():  # geniş alanlardan sonra ince çizgiler aranır
-        gruplar += renk_gruplari(rgb, bilinmeyen, gruplar)
+        # Bilinen renkli alanların kenarı hariç: JPG sıkıştırması orada sahte ara renkler üretir
+        bilinen = np.zeros(rgb.shape[:2], bool)
+        for g in gruplar:
+            if not g.notr:
+                bilinen |= np.abs(rgb.astype(np.int16) - g.renk.astype(np.int16)).max(2) <= 12
+        gruplar += renk_gruplari(rgb, bilinmeyen & ~maximum_filter(bilinen, 7), gruplar)
         _, bilinmeyen = _boya(rgb, gruplar, {})
     if sum(not g.notr for g in gruplar) > EN_FAZLA_RENK:
         return bitir("duzeltilemez", "Bu görselde çok fazla renk var, güvenle düzeltemiyoruz. Orijinali değiştirmedik.")
@@ -224,27 +291,15 @@ def duzelt(rgb: np.ndarray, tercih: list | None = None) -> dict:
         return bitir("sorun_yok", "Karışan renk bulunamadı, değişiklik gerekmedi.")
 
     degisecek = sorted({i for c in ciftler for i in c if not gruplar[i].notr})
-    hepsi = [i for i, g in enumerate(gruplar) if not g.notr]
-    fark, hedefler = -1.0, None
-    for aday in (degisecek, hepsi):  # yalnızca karışanlar yetmezse bütün renkler birlikte seçilir
-        if len(aday) <= len(PALET):
-            yeni_fark, yeni = _hedef_sec(gruplar, aday, tercih)
-            if yeni_fark > fark:
-                fark, hedefler = yeni_fark, yeni
-        if fark >= KARISMA_ESIGI:
-            break
+    _, hedefler = _hedef_sec(gruplar, degisecek, tercih)  # karışmayan renklere asla dokunulmaz
 
-    def cift_bilgisi(renkler=None):
+    def cift_bilgisi(renkler):
         return [{
             "a": {"ad": renk_adi(gruplar[i].renk), "hex": _hex(gruplar[i].renk)},
             "b": {"ad": renk_adi(gruplar[j].renk), "hex": _hex(gruplar[j].renk)},
             "once": round(float(en_kotu_fark(gruplar[i].renk, gruplar[j].renk)[0]), 1),
-            "sonra": round(float(en_kotu_fark(renkler[i], renkler[j])[0]), 1) if renkler else None,
+            "sonra": round(float(en_kotu_fark(renkler[i], renkler[j])[0]), 1),
         } for i, j in ciftler]
-
-    if hedefler is None:
-        sonuc["ciftler"] = cift_bilgisi()
-        return bitir("duzeltilemez", "Karışan renk sayısı çok fazla, hepsine ayrı renk bulamadık. Orijinali değiştirmedik.")
 
     yeni_gorsel, dokunulmayan = _boya(rgb, gruplar, hedefler)
     renkler = _olculen_renkler(rgb, yeni_gorsel, gruplar)
