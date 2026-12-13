@@ -66,7 +66,6 @@ function AciklaDugmesi({ sayfa, bekliyor, onAcikla }: { sayfa: Sayfa; bekliyor: 
         {bekliyor ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
         {bekliyor ? "Yapay zekâ okuyor…" : "Yapay zekâ ile açıkla"}
       </button>
-      <p className="text-xs text-muted-foreground">Basarsan bu sayfanın görseli Google Gemini servisine gönderilir.</p>
     </>
   );
 }
