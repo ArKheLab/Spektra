@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ScanEye, Sparkles } from "lucide-react";
+import { ScanEye } from "lucide-react";
 import { AnalysisInsightsRow } from "./components/esit/AnalysisInsightsRow";
 import { GrafikOkuma } from "./components/esit/GrafikOkuma";
 import { SplitWorkspace } from "./components/esit/SplitWorkspace";
@@ -114,10 +114,6 @@ export default function App() {
         <section id="yukleme" className="grid-paper border-b">
           <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[1.15fr_1fr] lg:items-center">
             <div className="min-w-0">
-              <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-highlight px-3 py-1 text-xs font-semibold text-highlight-foreground">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Deuteranopia &amp; Protanopia için</span>
-              </p>
               <h1 className="max-w-2xl text-3xl leading-tight font-bold text-balance md:text-5xl">
                 Her öğrenci aynı ders notunu <span className="text-primary">aynı netlikte</span> görsün.
               </h1>
