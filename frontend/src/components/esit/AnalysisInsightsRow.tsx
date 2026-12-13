@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Copy, FileSpreadsheet, Loader2, Scale, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Check, Copy, FileSpreadsheet, Loader2, Scale, Search, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { ekrandakiRenkler, type HazirYorum, type Renk, type Sayfa, type YorumDurumu } from "../../lib/api";
 import { csvMetni, KONTROL, kopyalanacakMetin, okunacakMetin } from "../../lib/yorum";
 
@@ -115,7 +115,6 @@ export function AciklamaAraclari({ yorum, renkler }: { yorum: HazirYorum; renkle
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {yorum.onbellekten && <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">önbellekten</span>}
       {sesVar && (
         <button type="button" onClick={dinle} className={KUCUK_DUGME}>
           {okuyor ? <VolumeX className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}
@@ -229,7 +228,7 @@ export function AnalysisInsightsRow({ sayfa, yorum, onAcikla, csvAdi }: {
     <section aria-label="Analiz özeti" className="grid gap-5 lg:grid-cols-2">
       <Kart
         baslik="Grafik açıklaması"
-        simge={<Sparkles className="h-4.5 w-4.5 shrink-0 text-bluish-green" aria-hidden="true" />}
+        simge={<Search className="h-4.5 w-4.5 shrink-0 text-bluish-green" aria-hidden="true" />}
         sag={hazir && <AciklamaAraclari yorum={hazir} renkler={renkler} />}
       >
         <div aria-live="polite" className="space-y-3">
