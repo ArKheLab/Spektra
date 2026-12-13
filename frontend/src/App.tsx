@@ -101,7 +101,7 @@ export default function App() {
           <a href="/" className="flex shrink-0 items-center gap-2.5 font-display text-xl font-bold whitespace-nowrap text-foreground">
             <img src="/assets/logo.png" alt="" className="h-9 w-9 shrink-0" />
             <span>
-              Eşit<span className="text-primary">Dijital</span>
+              Spektra
             </span>
           </a>
         </div>
