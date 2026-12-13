@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { ScanEye } from "lucide-react";
 import { AnalysisInsightsRow } from "./components/esit/AnalysisInsightsRow";
 import { GrafikOkuma } from "./components/esit/GrafikOkuma";
 import { SplitWorkspace } from "./components/esit/SplitWorkspace";
@@ -100,9 +99,7 @@ export default function App() {
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-4">
           <a href="/" className="flex shrink-0 items-center gap-2.5 font-display text-xl font-bold whitespace-nowrap text-foreground">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <ScanEye className="h-5 w-5" aria-hidden="true" />
-            </span>
+            <img src="/assets/logo.png" alt="" className="h-9 w-9 shrink-0" />
             <span>
               Eşit<span className="text-primary">Dijital</span>
             </span>
