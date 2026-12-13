@@ -205,9 +205,6 @@ export function GrafikOkuma({ sayfa, yorum, grafikler, sira, onOku, onHepsi, onE
             </button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Her okumada seçilen grafik ve bu sayfanın görseli Google Gemini servisine gönderilir.
-        </p>
       </div>
 
       {seciyor && (
