@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Copy, FileSpreadsheet, Loader2, Scale, Search, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Check, Copy, FileSpreadsheet, Loader2, Search, Sheet, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { ekrandakiRenkler, type HazirYorum, type Renk, type Sayfa, type YorumDurumu } from "../../lib/api";
 import { csvMetni, KONTROL, kopyalanacakMetin, okunacakMetin } from "../../lib/yorum";
 
@@ -180,12 +180,7 @@ function DegerTablosu({ yorum }: { yorum: HazirYorum }) {
 export function Degerler({ yorum }: { yorum: HazirYorum }) {
   if (!yorum.degerler.length) return <Soluk>Bu görselde tabloya aktarılacak değer bulunamadı.</Soluk>;
   return (
-    <>
-      <DegerTablosu yorum={yorum} />
-      <p className="text-xs text-muted-foreground">
-        Değerleri yapay zekâ okudu. &quot;{KONTROL}&quot; yazanlar görselde yazılı olmayabilir veya emin olunmayan değerlerdir.
-      </p>
-    </>
+    <DegerTablosu yorum={yorum} />
   );
 }
 
@@ -193,7 +188,7 @@ export function CsvDugmesi({ yorum, ad }: { yorum: HazirYorum; ad: string }) {
   return yorum.degerler.length ? (
     <button type="button" onClick={() => csvIndir(yorum, ad)} className={KUCUK_DUGME}>
       <FileSpreadsheet className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-      CSV indir
+      Tablo İndir
     </button>
   ) : null;
 }
@@ -246,8 +241,8 @@ export function AnalysisInsightsRow({ sayfa, yorum, onAcikla, csvAdi }: {
       </Kart>
 
       <Kart
-        baslik="Okunan değerler"
-        simge={<Scale className="h-4.5 w-4.5 shrink-0 text-primary" aria-hidden="true" />}
+        baslik="Okunan Değerler"
+        simge={<Sheet className="h-4.5 w-4.5 shrink-0 text-primary" aria-hidden="true" />}
         sag={
           hazir && <CsvDugmesi yorum={hazir} ad={csvAdi} />
         }

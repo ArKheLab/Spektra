@@ -73,7 +73,7 @@ function GrafikKarti({ grafik, varsayilanAd, sayfa, mesgul, onOku, csvAdi }: {
             {hazir.grafik_sayisi <= 1 && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <AltBaslik>Okunan değerler</AltBaslik>
+                  <AltBaslik>Okunan Değerler</AltBaslik>
                   <CsvDugmesi yorum={hazir} ad={csvAdi} />
                 </div>
                 <Degerler yorum={hazir} />
