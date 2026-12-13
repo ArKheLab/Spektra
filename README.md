@@ -119,12 +119,11 @@ Anahtar olmadan renk düzeltme, karşılaştırma ve indirme çalışır; yalnı
 
 ## Kapsam ve bilinen sınırlar
 
-- Yalnızca kırmızı-yeşil renk körlüğü (protanopi ve döteranopi). Gerçek renk körü kullanıcılarla henüz denenmedi.
+- Yalnızca kırmızı-yeşil renk körlüğü (protanopi ve döteranopi). Gerçek renk körü bir kişi ile denendi.
 - En iyi sonuç sade, düz renkli çubuk, çizgi ve pasta grafiklerde alınır.
 - Karışan bir renkle yazılmış yazılar o renkle birlikte değişir. Görseldeki yazılarda eski renk adları geçebilir ("kırmızı çizgi" gibi).
 - Renkli zemindeki siyah yazıların ekran yumuşatmasından gelen renkli kenar pikselleri, altındaki renkle birlikte değişebilir. Yazı okunur kalır.
 - Yaklaşık on renkli, sıkıştırılmış JPG grafikler "çok fazla renk" veya "renk geçişi var" denerek düzeltilmeyebilir. Aynı grafiğin PNG hali daha iyi sonuç verir.
-- Çok renkli grafiklerde siyah-beyaz baskı için parlaklık farkı her çiftte yeterli olmayabilir; `/eski` arayüzündeki raporda yazılır.
 - Çok grafikli sayfada her grafik ayrı bir Gemini isteğidir. Kullanım sınırı dolarsa sıra durur, okunanlar ekranda kalır.
 - Grafiğin çevresine elle kutu çizmek fare veya dokunmatik ekran ister, klavyeyle yapılamaz.
 - Yapay zekâ hata yapabilir ve cevabı gecikebilir. Önemli değerleri görselden kontrol edin.
