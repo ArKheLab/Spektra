@@ -6,14 +6,6 @@ import { SplitWorkspace } from "./components/esit/SplitWorkspace";
 import { UploadZone } from "./components/esit/UploadZone";
 import { acikla, KullaniciHatasi, ornekAl, yukle, type Grafik, type Sayfa, type Yorum, type YorumDurumu } from "./lib/api";
 
-const PALET = [
-  { hex: "#0072B2", ad: "Mavi" },
-  { hex: "#E69F00", ad: "Turuncu" },
-  { hex: "#56B4E9", ad: "Açık mavi" },
-  { hex: "#F0E442", ad: "Sarı" },
-  { hex: "#0F172A", ad: "Koyu" },
-];
-
 export default function App() {
   const [dosyaAdi, setDosyaAdi] = useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
@@ -200,14 +192,8 @@ export default function App() {
       </main>
 
       <footer className="border-t bg-card">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5 text-xs text-muted-foreground">
-          <span>Yeni renkler, renk körü dostu Okabe-Ito paletinden ve tonlarından seçilir</span>
-          <span className="flex items-center gap-1.5" role="img" aria-label="Okabe-Ito paletinden renkler">
-            {PALET.map((r) => (
-              <span key={r.hex} title={r.ad} className="h-4 w-4 rounded" style={{ background: r.hex }} />
-            ))}
-          </span>
-        </div>
+        {/* Şimdilik boş; yüksekliği eski hâliyle aynı (56 px) */}
+        <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5 text-xs text-muted-foreground" />
       </footer>
     </div>
   );
