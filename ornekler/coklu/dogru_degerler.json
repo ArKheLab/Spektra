@@ -1,0 +1,294 @@
+{
+  "not": "Temsili veridir, gerçek ölçüm değildir.",
+  "sayfalar": [
+    {
+      "dosya": "yan_yana_2.png",
+      "izgara": [
+        1,
+        2
+      ],
+      "boyut": [
+        12,
+        5
+      ],
+      "grafikler": [
+        {
+          "tur": "cubuk",
+          "baslik": "Kütüphane ziyareti (kişi)",
+          "birim": "kişi",
+          "kategoriler": [
+            "Pzt",
+            "Sal",
+            "Çar",
+            "Per"
+          ],
+          "seriler": [
+            {
+              "ad": "Sabah",
+              "renk": "#d62728",
+              "degerler": [
+                120,
+                135,
+                150,
+                110
+              ]
+            },
+            {
+              "ad": "Akşam",
+              "renk": "#2ca02c",
+              "degerler": [
+                95,
+                160,
+                125,
+                140
+              ]
+            }
+          ],
+          "yazili": true
+        },
+        {
+          "tur": "cizgi",
+          "baslik": "Su tüketimi (m³)",
+          "birim": "m³",
+          "kategoriler": [
+            "Ocak",
+            "Şubat",
+            "Mart",
+            "Nisan"
+          ],
+          "seriler": [
+            {
+              "ad": "Yurt",
+              "renk": "#d62728",
+              "degerler": [
+                62,
+                58,
+                71,
+                80
+              ]
+            },
+            {
+              "ad": "Yemekhane",
+              "renk": "#2ca02c",
+              "degerler": [
+                33,
+                41,
+                38,
+                29
+              ]
+            }
+          ],
+          "yazili": true
+        }
+      ]
+    },
+    {
+      "dosya": "dort_grafik.png",
+      "izgara": [
+        2,
+        2
+      ],
+      "boyut": [
+        12,
+        9
+      ],
+      "grafikler": [
+        {
+          "tur": "cubuk",
+          "baslik": "Geri dönüşüm (kg)",
+          "birim": "kg",
+          "kategoriler": [
+            "Eylül",
+            "Ekim",
+            "Kasım"
+          ],
+          "seriler": [
+            {
+              "ad": "Kâğıt",
+              "renk": "#d62728",
+              "degerler": [
+                52,
+                67,
+                74
+              ]
+            },
+            {
+              "ad": "Plastik",
+              "renk": "#2ca02c",
+              "degerler": [
+                31,
+                45,
+                39
+              ]
+            }
+          ],
+          "yazili": true
+        },
+        {
+          "tur": "cizgi",
+          "baslik": "Bitki boyu (cm)",
+          "birim": "cm",
+          "kategoriler": [
+            "1. hafta",
+            "2. hafta",
+            "3. hafta",
+            "4. hafta"
+          ],
+          "seriler": [
+            {
+              "ad": "Güneşte",
+              "renk": "#d62728",
+              "degerler": [
+                4,
+                9,
+                15,
+                22
+              ]
+            },
+            {
+              "ad": "Gölgede",
+              "renk": "#2ca02c",
+              "degerler": [
+                3,
+                5,
+                8,
+                12
+              ]
+            }
+          ],
+          "yazili": true
+        },
+        {
+          "tur": "pasta",
+          "baslik": "Kulüp üyeleri (%)",
+          "birim": "%",
+          "kategoriler": [
+            "Müzik",
+            "Spor",
+            "Bilim"
+          ],
+          "seriler": [
+            {
+              "ad": "",
+              "renk": "",
+              "degerler": [
+                48,
+                34,
+                18
+              ]
+            }
+          ],
+          "yazili": true
+        },
+        {
+          "tur": "cubuk",
+          "baslik": "Laboratuvar saatleri (saat)",
+          "birim": "saat",
+          "kategoriler": [
+            "Fizik",
+            "Kimya",
+            "Biyoloji"
+          ],
+          "seriler": [
+            {
+              "ad": "Güz",
+              "renk": "#d62728",
+              "degerler": [
+                20,
+                30,
+                10
+              ]
+            },
+            {
+              "ad": "Bahar",
+              "renk": "#2ca02c",
+              "degerler": [
+                40,
+                20,
+                30
+              ]
+            }
+          ],
+          "yazili": false
+        }
+      ]
+    },
+    {
+      "dosya": "ortak_lejant.png",
+      "izgara": [
+        1,
+        2
+      ],
+      "boyut": [
+        12,
+        6
+      ],
+      "ortak_lejant": true,
+      "ust_baslik": "Sınıflara göre not ortalaması (100 üzerinden)",
+      "grafikler": [
+        {
+          "tur": "cubuk",
+          "baslik": "Matematik",
+          "birim": "puan",
+          "kategoriler": [
+            "1. sınıf",
+            "2. sınıf",
+            "3. sınıf"
+          ],
+          "seriler": [
+            {
+              "ad": "Kız",
+              "renk": "#d62728",
+              "degerler": [
+                71,
+                64,
+                78
+              ]
+            },
+            {
+              "ad": "Erkek",
+              "renk": "#2ca02c",
+              "degerler": [
+                66,
+                69,
+                73
+              ]
+            }
+          ],
+          "yazili": true
+        },
+        {
+          "tur": "cubuk",
+          "baslik": "Tarih",
+          "birim": "puan",
+          "kategoriler": [
+            "1. sınıf",
+            "2. sınıf",
+            "3. sınıf"
+          ],
+          "seriler": [
+            {
+              "ad": "Kız",
+              "renk": "#d62728",
+              "degerler": [
+                82,
+                59,
+                88
+              ]
+            },
+            {
+              "ad": "Erkek",
+              "renk": "#2ca02c",
+              "degerler": [
+                76,
+                85,
+                61
+              ]
+            }
+          ],
+          "yazili": true
+        }
+      ]
+    }
+  ]
+}
