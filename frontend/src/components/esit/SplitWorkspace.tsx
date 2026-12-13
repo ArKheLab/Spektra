@@ -43,7 +43,7 @@ export function SplitWorkspace({ sayfalar, secili, onSec, dosyaAdi, indirmeAdi, 
     return (
       <div className="grid gap-6 lg:grid-cols-2">
         {[
-          { baslik: "Orijinal Girdi", metin: yukleniyor ? (dosyaAdi ?? "") : "Bir PNG, JPG veya PDF dosyası seçin" },
+          { baslik: "Girdi", metin: yukleniyor ? (dosyaAdi ?? "") : "Bir PNG, JPG veya PDF dosyası seçin" },
           {
             baslik: "Çıktı",
             metin: yukleniyor ? "Karışan renkler aranıyor ve düzeltiliyor…" : "Renkleri düzeltilmiş görsel burada görünecek",
@@ -140,7 +140,7 @@ export function SplitWorkspace({ sayfalar, secili, onSec, dosyaAdi, indirmeAdi, 
         <section aria-label="Sürgülü karşılaştırma" className="space-y-3 rounded-2xl border bg-card p-4 shadow-panel">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-muted-foreground">
-              <strong className="text-foreground">Sol:</strong> Orijinal Girdi · <strong className="text-primary">Sağ:</strong> {sagBaslik}
+              <strong className="text-foreground">Sol:</strong> Girdi · <strong className="text-primary">Sağ:</strong> {sagBaslik}
             </span>
             <label className="flex items-center gap-2 font-medium text-foreground">
               Karşılaştırma konumu
@@ -162,7 +162,7 @@ export function SplitWorkspace({ sayfalar, secili, onSec, dosyaAdi, indirmeAdi, 
         </section>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-2">
-          <Panel baslik="Orijinal Girdi" altYazi={dosyaAdi ?? ""} simge={<Eye className="h-5 w-5 shrink-0" aria-hidden="true" />}>
+          <Panel baslik="Girdi" altYazi={dosyaAdi ?? ""} simge={<Eye className="h-5 w-5 shrink-0" aria-hidden="true" />}>
             {orijinal}
           </Panel>
           <Panel baslik={sagBaslik} altYazi={sagAlt} vurgulu={degisti} simge={<Wand2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />}>
