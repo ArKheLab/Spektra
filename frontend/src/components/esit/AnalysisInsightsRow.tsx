@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, Copy, FileSpreadsheet, Loader2, Search, Sparkles, Volume2, VolumeX } from "lucide-react";
-import { ekrandakiRenkler, type HazirYorum, type Renk, type Sayfa, type YorumDurumu } from "../../lib/api";
+import { ekrandakiRenkler, type Deger, type HazirYorum, type Renk, type Sayfa, type YorumDurumu } from "../../lib/api";
 import { csvMetni, KONTROL, kopyalanacakMetin, okunacakMetin } from "../../lib/yorum";
 
 // Yalnızca "Okunan Değerler" başlığı için: mavi çerçeveli, üst satırı açık mavi tablo
@@ -154,7 +154,7 @@ function DegerTablosu({ yorum }: { yorum: HazirYorum }) {
           <span key={i}>
             {i > 0 && ", "}
             {d.deger}
-            <Kontrol gerekli={d.kontrol_gerekli} />
+            {d.kontrol_gerekli && <Yildiz />}
           </span>
         ))
       : "–";
@@ -192,10 +192,69 @@ function DegerTablosu({ yorum }: { yorum: HazirYorum }) {
   );
 }
 
-export function Degerler({ yorum }: { yorum: HazirYorum }) {
-  if (!yorum.degerler.length) return <Soluk>Bu görselde tabloya aktarılacak değer bulunamadı.</Soluk>;
+// Tablodaki tahmini (kontrol gereken) değerin yanındaki sade işaret
+const Yildiz = () => (
+  <span className="ml-0.5 font-normal text-muted-foreground" title="Tahmini değer">
+    *
+  </span>
+);
+
+/** "46%", "%46", "420 kWh", "1.234,5 kg" gibi bir değerden sayıyı ve birimi ayırır. */
+function sayiAyir(metin: string): { sayi: number; birim: string; yuzde: boolean } | null {
+  const bulunan = metin.match(/-?\d+(?:[.,]\d+)*/);
+  if (!bulunan) return null;
+  let s = bulunan[0];
+  if (s.includes(".") && s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (s.includes(",")) s = s.replace(",", ".");
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const sayi = Number(s);
+  if (!Number.isFinite(sayi)) return null;
+  const yuzde = metin.includes("%");
+  const birim = metin.replace(bulunan[0], "").replace("%", "").trim();
+  return { sayi, birim, yuzde };
+}
+
+const sayiYaz = (n: number) => n.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+
+/** Tablodaki en yüksek ve en düşük değeri karşılaştıran tek cümle; en az iki sayı yoksa null. */
+function gozlemCumlesi(degerler: Deger[], baslik: string): string | null {
+  const sayilar = degerler.flatMap((d) => {
+    const a = sayiAyir(d.deger);
+    return a ? [{ ...a, d, tur: `${a.yuzde ? "%" : ""}|${a.birim}` }] : [];
+  });
+  // Birimleri karışık tablolarda en sık görülen birimdeki değerler karşılaştırılır
+  const sayac = new Map<string, number>();
+  for (const s of sayilar) sayac.set(s.tur, (sayac.get(s.tur) ?? 0) + 1);
+  const tur = [...sayac].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const ayni = sayilar.filter((s) => s.tur === tur);
+  if (ayni.length < 2) return null;
+  const enYuksek = ayni.reduce((a, b) => (b.sayi > a.sayi ? b : a));
+  const enDusuk = ayni.reduce((a, b) => (b.sayi < a.sayi ? b : a));
+  const etiket = (d: Deger) => [d.kategori, d.seri].filter(Boolean).join(", ");
+  const yaklasik = enYuksek.d.kontrol_gerekli || enDusuk.d.kontrol_gerekli ? "yaklaşık " : "";
+  if (enYuksek.sayi === enDusuk.sayi) return `Tablodaki değerler ${yaklasik}eşit: ${enYuksek.d.deger}.`;
+  // Değerlerde birim yoksa grafiğin başlığındaki parantezli birim kullanılır: "… tüketimi (kWh)"
+  const baslikBirimi = enYuksek.birim || enYuksek.yuzde ? "" : (baslik.match(/\(([^()\s]{1,8})\)\s*$/)?.[1] ?? "");
+  const yuzde = enYuksek.yuzde || baslikBirimi === "%";
+  const birimAdi = enYuksek.birim || baslikBirimi;
+  const birim = yuzde ? " yüzde puan" : birimAdi ? ` ${birimAdi}` : "";
   return (
-    <DegerTablosu yorum={yorum} />
+    `En yüksek değer (${etiket(enYuksek.d)}: ${enYuksek.d.deger}), en düşük değerden ` +
+    `(${etiket(enDusuk.d)}: ${enDusuk.d.deger}) ${yaklasik}${sayiYaz(enYuksek.sayi - enDusuk.sayi)}${birim} daha yüksek.`
+  );
+}
+
+export function Degerler({ yorum, baslik }: { yorum: HazirYorum; baslik?: string }) {
+  if (!yorum.degerler.length) return <Soluk>Bu görselde tabloya aktarılacak değer bulunamadı.</Soluk>;
+  const gozlem = gozlemCumlesi(yorum.degerler, baslik || yorum.baslik);
+  return (
+    <>
+      <DegerTablosu yorum={yorum} />
+      {gozlem && <p data-gozlem>{gozlem}</p>}
+      {yorum.degerler.some((d) => d.kontrol_gerekli) && (
+        <p className="text-xs text-muted-foreground">* Tahmini değer, grafikten kontrol edin.</p>
+      )}
+    </>
   );
 }
 
