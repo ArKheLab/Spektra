@@ -107,20 +107,6 @@ export default function App() {
               Eşit<span className="text-primary">Dijital</span>
             </span>
           </a>
-          <nav aria-label="Sayfa bölümleri" className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex">
-            {[
-              ["#yukleme", "Dosya Yükle"],
-              ["#workspace", "Karşılaştırma"],
-              ["#analiz-ozeti", "Analiz Özeti"],
-            ].map(([adres, metin]) => (
-              <a key={adres} href={adres} className="shrink-0 whitespace-nowrap transition-colors hover:text-foreground">
-                {metin}
-              </a>
-            ))}
-          </nav>
-          <span className="hidden shrink-0 rounded-full border px-3 py-1 font-mono text-xs whitespace-nowrap text-muted-foreground sm:inline">
-            Renk düzeltme bu bilgisayarda
-          </span>
         </div>
       </header>
 
