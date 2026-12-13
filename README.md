@@ -94,4 +94,6 @@ npm run build
 
 Komut tip kontrolü yapar ve sonucu `ArKhe/arayuz/` klasörüne yazar; bu klasör de commit edilir.
 
+Arayüzün tasarım kuralları [DESIGN.md](DESIGN.md) dosyasındadır. Yazı tipi Atkinson Hyperlegible Next, SIL Open Font License 1.1 ile dağıtılır; lisansı yazı tipiyle aynı klasördedir (`frontend/public/assets/`).
+
 Plan: [collab/PROJE.md](collab/PROJE.md) · Görevler: [collab/TASKS.md](collab/TASKS.md)

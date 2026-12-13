@@ -1,84 +1,72 @@
 @import "tailwindcss";
 
-:root {
-  --radius: 0.75rem;
-  --background: oklch(0.98 0.004 250);
-  --foreground: oklch(0.208 0.042 265.755);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.208 0.042 265.755);
-  --primary: oklch(0.52 0.13 245);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.94 0.012 250);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.955 0.008 250);
-  --muted-foreground: oklch(0.44 0.03 260);
-  --accent: oklch(0.75 0.16 70);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --highlight: oklch(0.9 0.16 105);
-  --highlight-foreground: oklch(0.208 0.042 265.755);
-  --sky: oklch(0.74 0.11 235);
-  --bluish-green: oklch(0.62 0.13 165);
-  --ink: oklch(0.24 0.04 260);
-  --ink-foreground: oklch(1 0 0);
-  --border: oklch(0.89 0.012 255);
-  --input: oklch(0.89 0.012 255);
-  --ring: oklch(0.52 0.13 245);
-  --shadow-panel: 0 1px 2px oklch(0.2 0.04 265 / 5%), 0 10px 28px -14px oklch(0.2 0.04 265 / 14%);
+/* Yazı tipi ve lisansı public/assets içinde; internetten yüklenmez. latin-ext: ğ ş ı İ */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/assets/atkinson-next-latin-ext.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/assets/atkinson-next-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
 }
 
-@theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-highlight: var(--highlight);
-  --color-highlight-foreground: var(--highlight-foreground);
-  --color-sky: var(--sky);
-  --color-bluish-green: var(--bluish-green);
-  --color-ink: var(--ink);
-  --color-ink-foreground: var(--ink-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --font-display: "Segoe UI Variable Display", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: Consolas, ui-monospace, monospace;
-  --shadow-panel: var(--shadow-panel);
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-murekkep: #14181f;
+  --color-lacivert: #1e3a8a;
+  --color-lacivert-koyu: #14275e;
+  --color-lacivert-acik: #edf0f8;
+  --color-gri: #4b5563; /* ikincil metin */
+  --color-kenar: #6b7280; /* düğme ve alan kenarı: zeminle en az 3:1 */
+  --color-cizgi: #cfd4dc; /* bölüm ayıran ince çizgi */
+
+  --font-sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-kucuk: 0.9375rem;
+  --text-kucuk--line-height: 1.45;
+  --text-metin: 1.0625rem;
+  --text-metin--line-height: 1.6;
+  --text-baslik: 1.375rem;
+  --text-baslik--line-height: 1.3;
+  --text-giris: clamp(1.75rem, 1.2rem + 2vw, 2.625rem);
+  --text-giris--line-height: 1.18;
+
+  --radius-*: initial;
+  --radius-kose: 3px;
 }
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: var(--color-cizgi);
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
+    background: var(--color-white);
+    color: var(--color-murekkep);
+    font-size: var(--text-metin);
+    line-height: var(--text-metin--line-height);
   }
 
-  h1, h2, h3 {
-    font-family: var(--font-display);
-    letter-spacing: -0.02em;
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
   }
 
   :focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--color-lacivert);
     outline-offset: 2px;
+  }
+
+  [tabindex="-1"]:focus-visible {
+    outline: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -86,18 +74,38 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
     }
   }
 }
 
-@utility grid-paper {
-  background-image:
-    linear-gradient(var(--border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: 24px 24px;
+/* Raporun tek ızgarası: kenar başlığı | metin | tablo. Şerit, bölümler ve grafikler aynı sütunlara oturur. */
+@utility rapor-satiri {
+  display: grid;
+  gap: 1rem 2.5rem;
+  border-top: 1px solid var(--color-cizgi);
+  padding-block: 2rem;
+  @media (min-width: 60rem) {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+  @media (min-width: 78rem) {
+    grid-template-columns: 13rem minmax(0, 1fr) 27rem;
+  }
 }
 
-@utility shadow-panel {
-  box-shadow: var(--shadow-panel);
+/* Üçüncü sütun; dar ekranda metnin altına iner. */
+@utility rapor-yani {
+  min-width: 0;
+  @media (min-width: 60rem) {
+    grid-column: 2;
+  }
+  @media (min-width: 78rem) {
+    grid-column: 3;
+  }
+}
+
+@utility rapor-geni {
+  min-width: 0;
+  @media (min-width: 60rem) {
+    grid-column: 2 / -1;
+  }
 }
