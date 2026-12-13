@@ -45,7 +45,7 @@ export function SplitWorkspace({ sayfalar, secili, onSec, dosyaAdi, indirmeAdi, 
         {[
           { baslik: "Orijinal Girdi", metin: yukleniyor ? (dosyaAdi ?? "") : "Bir PNG, JPG veya PDF dosyası seçin" },
           {
-            baslik: "Erişilebilir Çıktı",
+            baslik: "Çıktı",
             metin: yukleniyor ? "Karışan renkler aranıyor ve düzeltiliyor…" : "Renkleri düzeltilmiş görsel burada görünecek",
           },
         ].map((p) => (
@@ -62,8 +62,8 @@ export function SplitWorkspace({ sayfalar, secili, onSec, dosyaAdi, indirmeAdi, 
   const degisti = sayfa.degisimler.length > 0;
   const surgulu = gorunum === "surgu" && degisti;
   const sorunlu = sorunluMu(sayfa);
-  const sagBaslik = degisti ? "Erişilebilir Çıktı" : "Değiştirilmedi";
-  const sagAlt = degisti ? `${sayfa.degisimler.length} renk değiştirildi` : "Görsel orijinaliyle aynı";
+  const sagBaslik = degisti ? "Çıktı" : "Değiştirilmedi";
+  const sagAlt = degisti ? "\u00a0" : "Görsel orijinaliyle aynı";
   const resim = (src: string, alt: string, no: string) => (
     <img src={src} alt={alt} data-gorsel={no} draggable={false} className="block h-auto w-full rounded-lg border border-border/60 bg-white" />
   );
