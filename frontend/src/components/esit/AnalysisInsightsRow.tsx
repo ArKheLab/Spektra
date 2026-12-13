@@ -1,12 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, Check, Copy, FileSpreadsheet, Loader2, Scale, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Check, Copy, FileSpreadsheet, Loader2, Scale, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { ekrandakiRenkler, type HazirYorum, type Renk, type Sayfa, type YorumDurumu } from "../../lib/api";
 import { csvMetni, KONTROL, kopyalanacakMetin, okunacakMetin } from "../../lib/yorum";
 
 const KUCUK_DUGME =
   "inline-flex shrink-0 items-center gap-1 rounded-md border bg-card px-2 py-1 text-xs font-medium whitespace-nowrap text-foreground transition-colors hover:bg-muted";
-
-const sayi = (x: number) => x.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function RenkAdi({ renk }: { renk: Renk }) {
   return (
@@ -40,87 +38,6 @@ function Kart({ simge, baslik, sag, children }: { simge: ReactNode; baslik: stri
 
 const Soluk = ({ children }: { children: ReactNode }) => <p className="text-muted-foreground">{children}</p>;
 export const AltBaslik = ({ children }: { children: ReactNode }) => <h4 className="pt-1 text-sm font-semibold text-foreground">{children}</h4>;
-
-function Sorunlar({ sayfa }: { sayfa: Sayfa }) {
-  const { rapor, degisimler } = sayfa;
-  const sorunlu = sayfa.durum === "duzeltilemez" || sayfa.durum === "uyari";
-  return (
-    <>
-      <p className={sorunlu ? "rounded-lg border-2 border-accent p-3 font-medium" : undefined}>
-        {sorunlu && "⚠ "}
-        {sayfa.mesaj}
-      </p>
-      {rapor && (
-        <>
-          <ul className="space-y-2" aria-label="Karışan renk çiftleri">
-            {rapor.ciftler.map((c, i) => (
-              <li key={i} className="rounded-lg border bg-muted/40 p-3 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-x-2 font-semibold">
-                  <span>
-                    <RenkAdi renk={c.a} /> ile <RenkAdi renk={c.b} />
-                  </span>
-                  <span>{c.ayristi ? "✓ Ayrıştı" : "⚠ Hâlâ yakın"}</span>
-                </div>
-                <p className="mt-1 text-muted-foreground">
-                  Renk farkı {sayi(c.once)} idi, düzeltmeden sonra {sayi(c.sonra)}.
-                </p>
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted-foreground">
-            Renk körü gözüyle ölçülen fark (ΔE). {rapor.esik} ve üzeri ayrışmış sayılır.
-          </p>
-        </>
-      )}
-      {degisimler.length > 0 && (
-        <>
-          <AltBaslik>Değişen renkler</AltBaslik>
-          <ul className="space-y-1 text-xs">
-            {degisimler.map((d, i) => (
-              <li key={i}>
-                <RenkAdi renk={d.eski} /> → <RenkAdi renk={d.yeni} />
-                {d.not && ` (${d.not})`}
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted-foreground">Görseldeki yazılarda eski renk adları geçebilir.</p>
-        </>
-      )}
-      {rapor && (
-        <>
-          <AltBaslik>Siyah-beyaz baskı için parlaklık farkı</AltBaslik>
-          <div className="text-xs">
-            {rapor.parlaklik.en_dusuk ? (
-              <>
-                <p>
-                  {rapor.parlaklik.yeterli ? "✓ Yeterli" : "⚠ Sınırlı, bazı renkler birbirine benzeyebilir"}
-                  {rapor.parlaklik.cift_sayisi > 1 && ` (${rapor.parlaklik.cift_sayisi} çiftten ${rapor.parlaklik.yeterli_sayisi} tanesi yeterli)`}
-                </p>
-                <p>
-                  En yakın: <RenkAdi renk={rapor.parlaklik.en_dusuk.a} /> ile <RenkAdi renk={rapor.parlaklik.en_dusuk.b} />, fark{" "}
-                  {sayi(rapor.parlaklik.en_dusuk.fark)}
-                </p>
-                <p className="text-muted-foreground">{rapor.parlaklik.esik} ve üzeri yeterli sayılır.</p>
-              </>
-            ) : (
-              <p>Karşılaştırılacak ikinci bir renkli seri yok.</p>
-            )}
-          </div>
-          <AltBaslik>Zeminle kontrast (zemin: {rapor.zemin})</AltBaslik>
-          <ul className="space-y-1 text-xs">
-            {rapor.kontrast.map((k, i) => (
-              <li key={i}>
-                <RenkAdi renk={k} />
-                {!k.degisti && " (değiştirilmedi)"}: {sayi(k.oran)} {k.yeterli ? "✓ Yeterli" : "⚠ Düşük, ince çizgi ve yazıda soluk kalabilir"}
-              </li>
-            ))}
-            <li className="text-muted-foreground">{rapor.kontrast_esik} ve üzeri yeterli sayılır.</li>
-          </ul>
-        </>
-      )}
-    </>
-  );
-}
 
 const DAVET: Record<Sayfa["durum"], string> = {
   duzeltilemez: "Renklerini düzeltemedik, ama yapay zekâ sana anlatabilir.",
@@ -333,27 +250,17 @@ function csvIndir(yorum: HazirYorum, ad: string) {
   window.setTimeout(() => URL.revokeObjectURL(adres), 1000);
 }
 
-export function AnalysisInsightsRow({ sayfa, yukleniyor, yorum, onAcikla, csvAdi }: {
+export function AnalysisInsightsRow({ sayfa, yorum, onAcikla, csvAdi }: {
   sayfa: Sayfa | null;
-  yukleniyor: boolean;
   yorum: YorumDurumu;
   onAcikla: () => void;
   csvAdi: string;
 }) {
   const hazir = yorum?.durum === "hazir" ? yorum : null;
   const renkler = sayfa ? ekrandakiRenkler(sayfa) : [];
-  const ciftSayisi = sayfa?.rapor?.ciftler.length ?? 0;
 
   return (
-    <section aria-label="Analiz özeti" className="grid gap-5 lg:grid-cols-3">
-      <Kart
-        baslik="Tespit edilen sorunlar"
-        simge={<AlertTriangle className="h-4.5 w-4.5 shrink-0 text-accent" aria-hidden="true" />}
-        sag={ciftSayisi > 0 && <span className="font-mono text-xs text-muted-foreground">{ciftSayisi} karışan çift</span>}
-      >
-        {sayfa ? <Sorunlar sayfa={sayfa} /> : <Soluk>{yukleniyor ? "Karışan renkler aranıyor…" : "Analiz sonrası burada listelenecek."}</Soluk>}
-      </Kart>
-
+    <section aria-label="Analiz özeti" className="grid gap-5 lg:grid-cols-2">
       <Kart
         baslik="Grafik açıklaması"
         simge={<Sparkles className="h-4.5 w-4.5 shrink-0 text-bluish-green" aria-hidden="true" />}

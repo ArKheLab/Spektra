@@ -178,7 +178,6 @@ export default function App() {
             <AnalysisInsightsRow
               key={`ozet-${yuklemeNo}-${secili}`}
               sayfa={sayfa}
-              yukleniyor={yukleniyor}
               yorum={sayfaYorumu}
               onAcikla={() => void sayfayiAcikla(secili)}
               csvAdi={`${ad}_degerler.csv`}

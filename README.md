@@ -7,14 +7,14 @@ Kırmızı-yeşil renk körü üniversite öğrencileri için ders materyali asi
 - **Yükleme:** PNG, JPG veya PDF. En fazla 20 MB, PDF en fazla 5 sayfa. 1200 pikselden geniş görseller küçültülür.
 - **Karışan renkleri bulma:** Ana renkler K-Means (makine öğrenmesi) ile gruplanır, kırmızı ve yeşil körlüğü simülasyonunda birbirine yaklaşan çiftler ölçülür.
 - **Düzeltme:** Yalnızca karışan renkler, ayırt edilebilen renklere çevrilir. Sonuç yeniden ölçülür; renkler hâlâ karışıyorsa uyarı çıkar.
-- **Rapor:** Renk farkı, siyah-beyaz baskı için parlaklık farkı ve zeminle kontrast.
+- **Rapor:** Renk farkı, siyah-beyaz baskı için parlaklık farkı ve zeminle kontrast. Ayrıntılı ölçümler `/eski` adresindeki sade arayüzde görünür.
 - **Karşılaştırma:** Yan yana veya sürgüyle.
 - **Siyah-beyaz önizleme** ve düzeltilmiş görseli **PNG olarak indirme** (PDF'te her sayfa ayrı).
 - **Yapay zekâ ile açıklama (isteğe bağlı):** Grafik, şema, harita veya fotoğrafta neyin nerede olduğunu Türkçe anlatır. Grafikteki değerleri tabloya döker; görselde yazılı olmayan, eksenden okunan değerler "kontrol et" işareti taşır. Açıklama sesli dinlenebilir, kopyalanabilir; değerler CSV olarak indirilebilir.
 - **Bir sayfada birden çok grafik:** Yapay zekâ grafiklerin yerini bulur (en fazla 8), sonra her grafik ayrı okunur; böylece değerler birbirine karışmaz. Grafikler tek tek veya sırayla okutulabilir. Yer bulunamazsa ya da yanlışsa öğrenci grafiğin çevresine kendisi kutu çizer. ([örnek ekran](collab/reports/coklu-grafik.png))
 - **Renk geçişli görseller** (3B yüzey, ısı haritası, fotoğraf) değiştirilmez, uyarı verilir. Yapay zekâ bunları da anlatabilir.
 
-![Solda orijinal kırmızı-yeşil grafik, sağda düzeltilmiş hali, altta rapor ve yapay zekâ açıklaması](collab/reports/arayuz.png)
+![Solda orijinal kırmızı-yeşil grafik, sağda düzeltilmiş hali, altta yapay zekâ açıklaması ve okunan değerler](collab/reports/arayuz.png)
 
 ## Çalıştırma
 
@@ -73,7 +73,7 @@ Renk simülasyonu [daltonlens](https://pypi.org/project/daltonlens/) kütüphane
 - Siyah, beyaz ve gri yazılar değişmez. Karışan bir renkle yazılmış yazılar o renkle birlikte değişir. Görseldeki yazılarda eski renk adları geçebilir ("kırmızı çizgi" gibi).
 - **Renkli zemindeki siyah yazılar (HATA-10):** Yazının ekran yumuşatmasından gelen renkli kenar pikselleri, altındaki renkle birlikte değişebilir. Yazı okunur kalır.
 - **Çok serili JPG grafikler (HATA-13):** Yaklaşık on renkli, sıkıştırılmış JPG grafikler "çok fazla renk" veya "renk geçişi var" denerek düzeltilmeyebilir. Aynı grafiğin PNG hali daha iyi sonuç verir.
-- Çok renkli grafiklerde siyah-beyaz baskı için parlaklık farkı her çiftte yeterli olmayabilir; ekranda yazılır.
+- Çok renkli grafiklerde siyah-beyaz baskı için parlaklık farkı her çiftte yeterli olmayabilir; `/eski` arayüzündeki raporda yazılır.
 - Çok grafikli sayfada her grafik ayrı bir Gemini isteğidir. Google geçici hata verirse yedek model de denenir, yani bir okuma iki istek harcayabilir. Kullanım sınırı dolarsa sıra durur, okunanlar ekranda kalır.
 - Grafiğin çevresine elle kutu çizmek fare veya dokunmatik ekran ister, klavyeyle yapılamaz.
 - Yapay zekâ hata yapabilir ve cevabı gecikebilir. Önemli değerleri görselden kontrol edin.
