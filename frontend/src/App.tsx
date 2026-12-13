@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ScanEye, Sparkles } from "lucide-react";
 import { AnalysisInsightsRow } from "./components/esit/AnalysisInsightsRow";
+import { GrafikOkuma } from "./components/esit/GrafikOkuma";
 import { SplitWorkspace } from "./components/esit/SplitWorkspace";
 import { UploadZone } from "./components/esit/UploadZone";
-import { acikla, KullaniciHatasi, ornekAl, yukle, type Sayfa, type YorumDurumu } from "./lib/api";
+import { acikla, KullaniciHatasi, ornekAl, yukle, type Grafik, type Sayfa, type Yorum, type YorumDurumu } from "./lib/api";
 
 const PALET = [
   { hex: "#0072B2", ad: "Mavi" },
@@ -21,6 +22,9 @@ export default function App() {
   const [secili, setSecili] = useState(0);
   /** Her sayfanın açıklaması ayrı tutulur. */
   const [yorumlar, setYorumlar] = useState<Record<number, YorumDurumu>>({});
+  /** Her sayfanın grafikleri ve açıklamaları ayrı tutulur; sırayla okunurken "sira" kaçıncıda olduğunu gösterir. */
+  const [grafikler, setGrafikler] = useState<Record<number, Grafik[]>>({});
+  const [sira, setSira] = useState<Record<number, { i: number; n: number } | undefined>>({});
   const [yuklemeNo, setYuklemeNo] = useState(0);
   const iptal = useRef<AbortController | null>(null);
 
@@ -36,6 +40,8 @@ export default function App() {
     setSayfalar([]);
     setSecili(0);
     setYorumlar({});
+    setGrafikler({});
+    setSira({});
     setYuklemeNo((n) => n + 1);
     document.getElementById("workspace")?.scrollIntoView({ behavior: "smooth" });
     try {
@@ -56,10 +62,45 @@ export default function App() {
     if (!kontrol || yorumlar[no]?.durum === "bekliyor") return;
     setYorumlar((y) => ({ ...y, [no]: { durum: "bekliyor" } }));
     const yorum = await acikla(sayfalar[no], kontrol.signal);
-    if (!kontrol.signal.aborted) setYorumlar((y) => ({ ...y, [no]: yorum }));
+    if (kontrol.signal.aborted) return;
+    setYorumlar((y) => ({ ...y, [no]: yorum }));
+    if (yorum.durum === "hazir") {
+      setGrafikler((g) => ({ ...g, [no]: yorum.grafikler.map((x, i) => ({ ...x, id: `${no}-${i}`, elle: false, yorum: undefined })) }));
+    }
+  };
+
+  /** Dosya değiştiyse null döner; sayfa değiştiyse cevap yine kendi sayfasına yazılır. */
+  const grafigiOku = async (no: number, grafik: Grafik): Promise<Yorum | null> => {
+    const kontrol = iptal.current;
+    if (!kontrol) return null;
+    const yaz = (yorum: YorumDurumu) =>
+      setGrafikler((g) => ({ ...g, [no]: (g[no] ?? []).map((x) => (x.id === grafik.id ? { ...x, yorum } : x)) }));
+    yaz({ durum: "bekliyor" });
+    const yorum = await acikla(sayfalar[no], kontrol.signal, grafik.kutu);
+    if (kontrol.signal.aborted) return null;
+    yaz(yorum);
+    return yorum;
+  };
+
+  const hepsiniOku = async (no: number) => {
+    const kalan = (grafikler[no] ?? []).filter((g) => g.yorum?.durum !== "hazir");
+    for (const [i, grafik] of kalan.entries()) {
+      setSira((s) => ({ ...s, [no]: { i: i + 1, n: kalan.length } }));
+      const yorum = await grafigiOku(no, grafik);
+      if (!yorum) return; // dosya değişti
+      if (yorum.durum !== "hazir") break; // hata veya kullanım sınırı: kalanlar gönderilmez
+    }
+    setSira((s) => ({ ...s, [no]: undefined }));
+  };
+
+  const elleSec = (no: number, kutu: Grafik["kutu"]) => {
+    const grafik: Grafik = { id: `${no}-elle-${(grafikler[no] ?? []).length}`, baslik: "", kutu, elle: true, yorum: undefined };
+    setGrafikler((g) => ({ ...g, [no]: [...(g[no] ?? []), grafik] }));
+    void grafigiOku(no, grafik);
   };
 
   const sayfa = sayfalar[secili] ?? null;
+  const sayfaYorumu = yorumlar[secili];
   const ad = (dosyaAdi ?? "gorsel").replace(/\.[^.]+$/, "") + (sayfalar.length > 1 && sayfa ? `_sayfa${sayfa.no}` : "");
 
   return (
@@ -138,11 +179,24 @@ export default function App() {
               key={`ozet-${yuklemeNo}-${secili}`}
               sayfa={sayfa}
               yukleniyor={yukleniyor}
-              yorum={yorumlar[secili]}
+              yorum={sayfaYorumu}
               onAcikla={() => void sayfayiAcikla(secili)}
               csvAdi={`${ad}_degerler.csv`}
             />
           </div>
+          {sayfa && sayfaYorumu?.durum === "hazir" && (
+            <GrafikOkuma
+              key={`grafik-${yuklemeNo}-${secili}`}
+              sayfa={sayfa}
+              yorum={sayfaYorumu}
+              grafikler={grafikler[secili] ?? []}
+              sira={sira[secili]}
+              onOku={(g) => void grafigiOku(secili, g)}
+              onHepsi={() => void hepsiniOku(secili)}
+              onElle={(k) => elleSec(secili, k)}
+              ad={ad}
+            />
+          )}
         </section>
       </main>
 

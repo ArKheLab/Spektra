@@ -39,7 +39,7 @@ function Kart({ simge, baslik, sag, children }: { simge: ReactNode; baslik: stri
 }
 
 const Soluk = ({ children }: { children: ReactNode }) => <p className="text-muted-foreground">{children}</p>;
-const AltBaslik = ({ children }: { children: ReactNode }) => <h4 className="pt-1 text-sm font-semibold text-foreground">{children}</h4>;
+export const AltBaslik = ({ children }: { children: ReactNode }) => <h4 className="pt-1 text-sm font-semibold text-foreground">{children}</h4>;
 
 function Sorunlar({ sayfa }: { sayfa: Sayfa }) {
   const { rapor, degisimler } = sayfa;
@@ -148,7 +148,7 @@ function AciklaDugmesi({ sayfa, bekliyor, onAcikla }: { sayfa: Sayfa; bekliyor: 
   );
 }
 
-function Aciklama({ yorum, sayfa, renkler }: { yorum: HazirYorum; sayfa: Sayfa; renkler: Renk[] }) {
+export function Aciklama({ yorum, sayfa, renkler }: { yorum: HazirYorum; sayfa: Sayfa; renkler: Renk[] }) {
   return (
     <>
       {yorum.baslik && <p className="font-semibold">{yorum.baslik}</p>}
@@ -156,11 +156,6 @@ function Aciklama({ yorum, sayfa, renkler }: { yorum: HazirYorum; sayfa: Sayfa; 
         {yorum.aciklama}
         <Kontrol gerekli={yorum.aciklama_kontrol_gerekli} />
       </p>
-      {yorum.grafik_sayisi > 1 && (
-        <p className="rounded-lg border-2 border-accent p-3 font-medium">
-          ⚠ Bu görselde {yorum.grafik_sayisi} ayrı grafik var. Yapay zekâ değerleri yalnızca tek grafikte okuyor; her grafiği ayrı görsel olarak yükle.
-        </p>
-      )}
       {yorum.ogeler.length > 0 && (
         <>
           <AltBaslik>Görselde ne nerede?</AltBaslik>
@@ -204,7 +199,7 @@ function Aciklama({ yorum, sayfa, renkler }: { yorum: HazirYorum; sayfa: Sayfa; 
   );
 }
 
-function AciklamaAraclari({ yorum, renkler }: { yorum: HazirYorum; renkler: Renk[] }) {
+export function AciklamaAraclari({ yorum, renkler }: { yorum: HazirYorum; renkler: Renk[] }) {
   const [okuyor, setOkuyor] = useState(false);
   const [kopya, setKopya] = useState<"" | "tamam" | "hata">("");
   const sesVar = "speechSynthesis" in window;
@@ -300,6 +295,35 @@ function DegerTablosu({ yorum }: { yorum: HazirYorum }) {
   );
 }
 
+export function Degerler({ yorum }: { yorum: HazirYorum }) {
+  if (!yorum.degerler.length) return <Soluk>Bu görselde tabloya aktarılacak değer bulunamadı.</Soluk>;
+  return (
+    <>
+      <DegerTablosu yorum={yorum} />
+      <p className="text-xs text-muted-foreground">
+        Değerleri yapay zekâ okudu. &quot;{KONTROL}&quot; yazanlar görselde yazılı olmayabilir veya emin olunmayan değerlerdir.
+      </p>
+    </>
+  );
+}
+
+export function CsvDugmesi({ yorum, ad }: { yorum: HazirYorum; ad: string }) {
+  return yorum.degerler.length ? (
+    <button type="button" onClick={() => csvIndir(yorum, ad)} className={KUCUK_DUGME}>
+      <FileSpreadsheet className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+      CSV indir
+    </button>
+  ) : null;
+}
+
+export function KullanilamiyorNotu({ neden }: { neden: string }) {
+  return (
+    <p className="rounded-lg border-2 border-accent p-3 font-medium">
+      ⚠ Yapay zekâ şu an kullanılamıyor. {neden} Renk düzeltmesi bundan etkilenmez.
+    </p>
+  );
+}
+
 function csvIndir(yorum: HazirYorum, ad: string) {
   const adres = URL.createObjectURL(new Blob([csvMetni(yorum.degerler)], { type: "text/csv;charset=utf-8" }));
   const bag = document.createElement("a");
@@ -342,11 +366,7 @@ export function AnalysisInsightsRow({ sayfa, yukleniyor, yorum, onAcikla, csvAdi
             <Aciklama yorum={hazir} sayfa={sayfa} renkler={renkler} />
           ) : (
             <>
-              {yorum?.durum === "kullanilamiyor" && (
-                <p className="rounded-lg border-2 border-accent p-3 font-medium">
-                  ⚠ Yapay zekâ şu an kullanılamıyor. {yorum.neden} Renk düzeltmesi bundan etkilenmez.
-                </p>
-              )}
+              {yorum?.durum === "kullanilamiyor" && <KullanilamiyorNotu neden={yorum.neden} />}
               <AciklaDugmesi sayfa={sayfa} bekliyor={yorum?.durum === "bekliyor"} onAcikla={onAcikla} />
             </>
           )}
@@ -357,27 +377,18 @@ export function AnalysisInsightsRow({ sayfa, yukleniyor, yorum, onAcikla, csvAdi
         baslik="Okunan değerler"
         simge={<Scale className="h-4.5 w-4.5 shrink-0 text-primary" aria-hidden="true" />}
         sag={
-          hazir && hazir.degerler.length > 0 && (
-            <button type="button" onClick={() => csvIndir(hazir, csvAdi)} className={KUCUK_DUGME}>
-              <FileSpreadsheet className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              CSV indir
-            </button>
-          )
+          hazir && <CsvDugmesi yorum={hazir} ad={csvAdi} />
         }
       >
         {!hazir ? (
           <Soluk>Yapay zekânın okuduğu değerler burada tablo olarak görünecek.</Soluk>
-        ) : hazir.degerler.length ? (
+        ) : hazir.grafik_sayisi > 1 ? (
           <>
-            <DegerTablosu yorum={hazir} />
-            <p className="text-xs text-muted-foreground">
-              Değerleri yapay zekâ okudu. &quot;{KONTROL}&quot; yazanlar görselde yazılı olmayabilir veya emin olunmayan değerlerdir.
-            </p>
+            <p>Bu sayfada {hazir.grafik_sayisi} grafik bulundu. Değerler karışmasın diye her grafik ayrı okunur.</p>
+            <a href="#grafikler" className="inline-block font-semibold text-primary underline underline-offset-2">Grafiklere git</a>
           </>
         ) : (
-          <Soluk>
-            {hazir.grafik_sayisi > 1 ? "Birden çok grafik olduğu için değerler okunmadı." : "Bu görselde tabloya aktarılacak değer bulunamadı."}
-          </Soluk>
+          <Degerler yorum={hazir} />
         )}
       </Kart>
     </section>
