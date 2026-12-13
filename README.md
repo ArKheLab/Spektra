@@ -2,7 +2,8 @@
 
 **Kırmızı-yeşil renk körü öğrenciler için ders materyali asistanı.** Öğrenci bir ders notunun ekran görüntüsünü veya PDF'ini yükler. Spektra, birbirine karışan renkleri bulur ve yalnızca onları ayırt edilebilir renklere çevirir. İstenirse yapay zekâ grafiği Türkçe anlatır ve içindeki değerleri tabloya döker.
 
-Gençlik 2053 Hackathon · Tema: *Yapay Zeka ile Sürdürülebilir Gelecek Tasarlamak* · Takım **ArKhe**\n
+Gençlik 2053 Hackathon · Tema: *Yapay Zeka ile Sürdürülebilir Gelecek Tasarlamak* · Takım **ArKhe**
+
 Sürdürülebilir bir gelecek, kimsenin geride kalmadığı bir gelecektir.
 
 ![Solda orijinal kırmızı-yeşil grafik, sağda düzeltilmiş hali, altta yapay zekâ açıklaması ve okunan değerler](collab/reports/arayuz.png)
