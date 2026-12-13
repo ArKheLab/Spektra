@@ -81,34 +81,7 @@ flowchart LR
 
 Kendi modelimizi eğitmedik: renkleri gruplamak için K-Means'i her görselde yeniden çalıştırıyoruz, görseli anlatmak için hazır bir görsel model (Gemini) kullanıyoruz.
 
-## Çalıştırma
 
-Python 3.13 ile, proje klasöründe (Windows PowerShell):
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m uvicorn ArKhe.sunucu:app
-```
-
-Tarayıcıda http://127.0.0.1:8000 adresini açın. Denemek için `ornekler/` klasöründeki dosyaları "Dosya seç" ile yükleyebilirsiniz: çubuk (`kampus_elektrik.png`), çizgi (`deney_sicaklik.png`), pasta (`ulasim_pasta.png`) ve iki sayfalık PDF (`ders_notu.pdf`).
-
-Önceki sade arayüz ve ayrıntılı ölçüm raporu (renk farkı, siyah-beyaz baskı için parlaklık farkı, zeminle kontrast) http://127.0.0.1:8000/eski adresindedir.
-
-Testler: `.venv\Scripts\python -m pytest`. Derlenmiş arayüz `ArKhe/arayuz/` klasöründe hazırdır, çalıştırmak için Node gerekmez.
-
-### Yapay zekâ anahtarı (isteğe bağlı)
-
-Anahtar olmadan renk düzeltme, karşılaştırma ve indirme çalışır; yalnızca açıklama bölümü "Yapay zekâ şu an kullanılamıyor" yazar.
-
-1. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden bir Gemini API anahtarı alın.
-2. Proje klasöründe `.env` adlı bir dosya oluşturup içine şu satırı yazın:
-
-   ```
-   GEMINI_API_KEY=buraya_kendi_anahtariniz
-   ```
-
-`.env` dosyası `.gitignore` içindedir. Anahtarınızı kimseyle paylaşmayın, depoya eklemeyin. Model ve bekleme süresi `ArKhe/ayarlar.json` dosyasından değiştirilir.
 
 ## Gizlilik
 
