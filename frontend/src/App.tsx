@@ -99,6 +99,7 @@ export default function App() {
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-4">
           <a href="/" className="flex shrink-0 items-center gap-2.5 font-display text-xl font-bold whitespace-nowrap text-foreground">
+            <img src="/assets/simge.png" alt="" className="h-9 w-9 shrink-0" />
             <img src="/assets/logo.png" alt="Spektra" className="h-9 w-auto shrink-0" />
           </a>
         </div>
