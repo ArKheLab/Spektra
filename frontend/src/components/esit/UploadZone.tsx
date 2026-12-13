@@ -1,21 +1,12 @@
 import { useRef, useState } from "react";
 import { AlertCircle, FileImage, UploadCloud } from "lucide-react";
 
-const ORNEKLER = [
-  ["kampus_elektrik.png", "Çubuk"],
-  ["deney_sicaklik.png", "Çizgi"],
-  ["ulasim_pasta.png", "Pasta"],
-  ["ders_notu.pdf", "2 sayfalık PDF"],
-];
-
 export function UploadZone({
   onFile,
-  onOrnek,
   yukleniyor,
   hata,
 }: {
   onFile: (dosya: File) => void;
-  onOrnek: (ad: string) => void;
   yukleniyor: boolean;
   hata: string | null;
 }) {
@@ -62,20 +53,6 @@ export function UploadZone({
           <FileImage className="h-4 w-4" aria-hidden="true" />
           {yukleniyor ? "Başka dosya seç" : "Dosya seç"}
         </button>
-        <div role="group" aria-label="Hazır örnekler" className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
-          <span>Örnek dene:</span>
-          {ORNEKLER.map(([ad, metin]) => (
-            <button
-              key={ad}
-              type="button"
-              data-ornek={ad}
-              onClick={() => onOrnek(ad)}
-              className="rounded-full border bg-card px-2.5 py-1 font-medium whitespace-nowrap text-foreground transition-colors hover:bg-muted"
-            >
-              {metin}
-            </button>
-          ))}
-        </div>
         <input
           ref={giris}
           id="dosya"

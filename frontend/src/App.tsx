@@ -4,7 +4,7 @@ import { AnalysisInsightsRow } from "./components/esit/AnalysisInsightsRow";
 import { GrafikOkuma } from "./components/esit/GrafikOkuma";
 import { SplitWorkspace } from "./components/esit/SplitWorkspace";
 import { UploadZone } from "./components/esit/UploadZone";
-import { acikla, KullaniciHatasi, ornekAl, yukle, type Grafik, type Sayfa, type Yorum, type YorumDurumu } from "./lib/api";
+import { acikla, KullaniciHatasi, yukle, type Grafik, type Sayfa, type Yorum, type YorumDurumu } from "./lib/api";
 
 export default function App() {
   const [dosyaAdi, setDosyaAdi] = useState<string | null>(null);
@@ -124,8 +124,7 @@ export default function App() {
             </div>
             <UploadZone
               onFile={(f) => void baslat(f.name, async () => f)}
-              onOrnek={(o) => void baslat(o, (signal) => ornekAl(o, signal))}
-              yukleniyor={yukleniyor}
+                yukleniyor={yukleniyor}
               hata={hata}
             />
           </div>
