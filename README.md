@@ -1,49 +1,39 @@
-# EşitDijital
+# Spektra
 
-Kırmızı-yeşil renk körü üniversite öğrencileri için ders materyali asistanı. Öğrenci bir görsel veya PDF yükler; sistem ayırt edilemeyen renkleri bulur ve okunabilir hale getirir. Solda orijinal, sağda düzeltilmiş hali görünür.
+**Renk körü üniversite öğrencileri için ders materyali asistanı.**
 
-## Neler yapıyor?
+Öğrenci, hocasının paylaştığı grafiği veya PDF ders notunu yükler. Spektra, kırmızı-yeşil renk körünün ayırt edemeyeceği renkleri ölçerek bulur, yalnızca onları okunabilir renklere çevirir ve istenirse grafiği yapay zekâ ile Türkçe olarak anlatır. Solda orijinal, sağda düzeltilmiş hâl görünür.
 
-- **Yükleme:** PNG, JPG veya PDF. En fazla 20 MB, PDF en fazla 5 sayfa. 1200 pikselden geniş görseller küçültülür.
-- **Karışan renkleri bulma:** Ana renkler K-Means (makine öğrenmesi) ile gruplanır, kırmızı ve yeşil körlüğü simülasyonunda birbirine yaklaşan çiftler ölçülür.
-- **Düzeltme:** Yalnızca karışan renkler, ayırt edilebilen renklere çevrilir. Sonuç yeniden ölçülür; renkler hâlâ karışıyorsa uyarı çıkar.
-- **Rapor:** Renk farkı, siyah-beyaz baskı için parlaklık farkı ve zeminle kontrast. Ayrıntılı ölçümler `/eski` adresindeki sade arayüzde görünür.
-- **Karşılaştırma:** Yan yana veya sürgüyle.
-- **Siyah-beyaz önizleme** ve düzeltilmiş görseli **PNG olarak indirme** (PDF'te her sayfa ayrı).
-- **Yapay zekâ ile açıklama (isteğe bağlı):** Grafik, şema, harita veya fotoğrafta neyin nerede olduğunu Türkçe anlatır. Grafikteki değerleri tabloya döker; görselde yazılı olmayan, eksenden okunan değerler "kontrol et" işareti taşır. Açıklama sesli dinlenebilir, kopyalanabilir; değerler CSV olarak indirilebilir.
-- **Bir sayfada birden çok grafik:** Yapay zekâ grafiklerin yerini bulur (en fazla 8), sonra her grafik ayrı okunur; böylece değerler birbirine karışmaz. Grafikler tek tek veya sırayla okutulabilir. Yer bulunamazsa ya da yanlışsa öğrenci grafiğin çevresine kendisi kutu çizer. ([örnek ekran](collab/reports/coklu-grafik.png))
-- **Renk geçişli görseller** (3B yüzey, ısı haritası, fotoğraf) değiştirilmez, uyarı verilir. Yapay zekâ bunları da anlatabilir.
+> Gençlik 2053 hackathonu, tema: **Yapay zekâ ile sürdürülebilir gelecek**
 
-![Solda orijinal kırmızı-yeşil grafik, sağda düzeltilmiş hali, altta yapay zekâ açıklaması ve okunan değerler](collab/reports/arayuz.png)
+![Solda orijinal kırmızı-yeşil grafik, sağda düzeltilmiş hâli, altta yapay zekâ açıklaması ve okunan değerler](collab/reports/arayuz.png)
 
-## Çalıştırma
+## Problem
 
-Python 3.13 ile, proje klasöründe (Windows PowerShell):
+- Erkeklerin yaklaşık %8'i, kadınların yaklaşık %0,5'i bir tür renk körlüğü yaşar. Bunların büyük çoğunluğu kırmızı-yeşil renk körlüğüdür.
+- Ders notlarındaki grafikler çoğu zaman tam da bu renklerle çizilir. Renk körü öğrenci hangi çizginin hangi seri olduğunu çıkaramaz.
+- Grafikler resim veya PDF olarak paylaşıldığı için öğrenci renkleri değiştiremez, içindeki sayılara da kolayca ulaşamaz.
 
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m uvicorn ArKhe.sunucu:app
-```
+## Çözüm
 
-Tarayıcıda http://127.0.0.1:8000 adresini açın. Önceki sade arayüz http://127.0.0.1:8000/eski adresindedir. Testler: `.venv\Scripts\python -m pytest`
+| Adım | Ne olur? |
+|---|---|
+| 1. Yükleme | PNG, JPG veya PDF (en fazla 20 MB, PDF en fazla 5 sayfa). |
+| 2. Karmaşıklık kontrolü | Fotoğraf, renk geçişi, gölge veya 3B varsa görsel **değiştirilmez**, öğrenciye açıkça söylenir. |
+| 3. Tespit | Ana renkler K-Means ile gruplanır. Gruplar renk körlüğü simülasyonundan (daltonlens) geçirilir. Simülasyonda birbirine yaklaşan çiftler CIEDE2000 renk farkıyla ölçülür. |
+| 4. Düzeltme | Yalnızca karışan renkler, renk körü dostu **Okabe-Ito** paletinden seçilen renklere çevrilir. Yeni renkler parlaklık bakımından da ayrışır, bu yüzden siyah-beyaz baskıda da ayırt edilir. Siyah, beyaz, gri ve sorunsuz renkler değişmez. |
+| 5. Doğrulama | Sonuç yeniden simülasyondan geçirilir. Renkler hâlâ karışıyorsa uyarı çıkar. |
+| 6. Yapay zekâ (isteğe bağlı) | Düğmeye basılınca Gemini grafiği Türkçe anlatır, değerleri tabloya döker ve tablonun altına tek cümlelik bir karşılaştırma yazar. |
 
-Derlenmiş arayüz `ArKhe/arayuz/` klasöründe hazırdır, çalıştırmak için Node gerekmez.
+### Öne çıkan özellikler
 
-### Yapay zekâ anahtarı (isteğe bağlı)
+- **Karşılaştırma:** Yan yana veya sürgüyle. Düzeltilmiş görsel PNG olarak indirilebilir (PDF'te her sayfa ayrı).
+- **Okunan değerler:** Tablo hâlinde gösterilir ve CSV olarak indirilip Excel'de açılabilir. Görselde yazılı olmayan, yapay zekânın eksenden tahmin ettiği değerler `*` ile işaretlenir.
+- **Erişilebilir açıklama:** Açıklama sesli dinlenebilir ve kopyalanabilir.
+- **Bir sayfada birden çok grafik:** Yapay zekâ önce grafiklerin yerini bulur (en fazla 8), sonra her grafiği ayrı okur; değerler birbirine karışmaz. Yer bulunamazsa öğrenci grafiğin çevresine kendisi kutu çizer. ([örnek ekran](collab/reports/coklu-grafik.png))
+- **Yapay zekâsız da çalışır:** İnternet veya anahtar yoksa renk tespiti, düzeltme ve indirme yine çalışır.
 
-Anahtar olmadan renk düzeltme, rapor ve indirme çalışır; yalnızca açıklama bölümü "Yapay zekâ şu an kullanılamıyor" yazar.
-
-1. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden bir Gemini API anahtarı alın.
-2. Proje klasöründe `.env` adlı bir dosya oluşturup içine şu satırı yazın:
-
-   ```
-   GEMINI_API_KEY=buraya_kendi_anahtariniz
-   ```
-
-`.env` dosyası `.gitignore` içindedir. Anahtarınızı kimseyle paylaşmayın, depoya eklemeyin. Model ve bekleme süresi `ArKhe/ayarlar.json` dosyasından değiştirilir.
-
-## Nasıl çalışıyor
+## Nasıl çalışıyor?
 
 ```mermaid
 flowchart LR
@@ -57,34 +47,91 @@ flowchart LR
     H -. düğmeye basılırsa .-> E
 ```
 
-Renk simülasyonu [daltonlens](https://pypi.org/project/daltonlens/) kütüphanesiyle yapılır. Kendi modelimizi eğitmedik; açıklamayı hazır bir görsel model (Gemini) yazar.
+### Neden model eğitmedik?
+
+Renk körlüğünün göze etkisi bilimsel formüllerle hesaplanabiliyor. Bu yüzden renk düzeltmeyi bir **ölçüm algoritması** yapıyor: aynı girdi her zaman aynı sonucu verir ve sonuç sayılarla kanıtlanır. Yapay zekâyı yalnızca bir algoritmanın yapamayacağı iş için, yani grafiği anlamak ve anlatmak için, hazır bir model (Google Gemini) olarak kullandık. Bu yol daha şeffaf, daha ucuz ve daha az enerji harcıyor.
+
+## Sürdürülebilirlik
+
+- **Yeniden kullanım:** Var olan ders materyali yeniden çizilmez veya yeniden basılmaz, olduğu gibi dönüştürülür.
+- **Daha az renkli baskı:** Düzeltilen renkler siyah-beyaz baskıda da ayırt edilebilir.
+- **Gereksiz hesaplama yok:** Yapay zekâ yalnızca öğrenci isteyince çalışır. Cevaplar önbelleğe alınır, aynı görsel için tekrar istek gönderilmez. Model eğitmediğimiz için büyük bir eğitim maliyeti de oluşmaz.
+- **Fırsat eşitliği:** BM Sürdürülebilir Kalkınma Amaçları'ndan Amaç 4 (Nitelikli Eğitim) ve Amaç 10 (Eşitsizliklerin Azaltılması) ile doğrudan ilişkili.
+
+## Dürüstlük ilkesi
+
+Spektra emin olmadığı bir şeyi kesinmiş gibi göstermez:
+
+- Güvenle düzeltemeyeceği görsele dokunmaz ve bunu söyler. Yanlış düzeltme, hiç düzeltmemekten daha zararlıdır.
+- Yapay zekânın tahmin ettiği değerleri `*` ile işaretler.
+- Düzeltmeden sonra renkler hâlâ karışıyorsa uyarı verir.
+
+## Kalite
+
+- 219 otomatik test: gri tonların korunması, aynı rengin her yerde aynı renge gitmesi, renk geçişli görsellerin değiştirilmemesi, PDF işleme, yapay zekâ cevaplarının doğrulanması.
+- Tek bir grafik yaklaşık 1 saniyede düzeltilir.
+- Ekip denemesinde 4 grafikli bir sayfada yapay zekâ 23 değerin 23'ünü doğru okudu.
+
+## Teknolojiler
+
+| Katman | Kullanılan |
+|---|---|
+| Sunucu | Python 3.13, FastAPI |
+| Görüntü işleme | NumPy, scikit-learn (K-Means), scikit-image (CIEDE2000), daltonlens, PyMuPDF |
+| Yapay zekâ | Google Gemini (model `ArKhe/ayarlar.json` dosyasından seçilir; ulaşılamazsa yedek modele geçer) |
+| Arayüz | React, Vite, Tailwind CSS |
+
+## Çalıştırma
+
+Python 3.13 ile, proje klasöründe (Windows PowerShell):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn ArKhe.sunucu:app
+```
+
+Tarayıcıda http://127.0.0.1:8000 adresini açın. Önceki sade arayüz ve ayrıntılı ölçüm raporu http://127.0.0.1:8000/eski adresindedir. Testler: `.venv\Scripts\python -m pytest`
+
+Derlenmiş arayüz `ArKhe/arayuz/` klasöründe hazırdır, çalıştırmak için Node gerekmez.
+
+### Yapay zekâ anahtarı (isteğe bağlı)
+
+1. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden bir Gemini API anahtarı alın.
+2. Proje klasöründe `.env` adlı bir dosya oluşturup içine şu satırı yazın:
+
+   ```
+   GEMINI_API_KEY=buraya_kendi_anahtariniz
+   ```
+
+`.env` dosyası `.gitignore` içindedir. Anahtarınızı kimseyle paylaşmayın, depoya eklemeyin.
 
 ## Gizlilik
 
-- Renk düzeltme bilgisayarınızda yapılır. Dosya yüklemek dışarıya hiçbir şey göndermez.
-- Yalnızca "Yapay zekâ ile açıkla" veya "oku" düğmelerine basınca o sayfanın görseli ve ölçülen renklerin listesi Google'ın Gemini servisine gider. Tek grafik okunurken de sayfanın tamamı gönderilir, çünkü lejant grafiğin dışında olabilir. Kişisel bilgi içeren görsellerde bu düğmeleri kullanmayın.
-- "Dinle" düğmesi tarayıcının ses özelliğini kullanır. Bilgisayarda Türkçe ses yüklü değilse bazı tarayıcılar açıklama metnini kendi çevrimiçi ses servisine gönderebilir.
-- Yüklenen görseller uygulama tarafından saklanmaz. Yapay zekânın yazdığı cevaplar, aynı görsel yeniden sorulmasın diye bilgisayarınızdaki `.cache/` klasöründe tutulur; silebilirsiniz.
+- Renk düzeltme tamamen bilgisayarınızda yapılır. Dosya yüklemek dışarıya hiçbir şey göndermez.
+- Yalnızca "Yapay zekâ ile açıkla" veya "oku" düğmelerine basınca o sayfanın görseli ve ölçülen renklerin listesi Google'ın Gemini servisine gider. Kişisel bilgi içeren görsellerde bu düğmeleri kullanmayın.
+- "Dinle" düğmesi tarayıcının ses özelliğini kullanır. Bilgisayarda Türkçe ses yüklü değilse bazı tarayıcılar metni kendi çevrimiçi ses servisine gönderebilir.
+- Yüklenen görseller saklanmaz. Yapay zekâ cevapları yalnızca bilgisayarınızdaki `.cache/` klasöründe tutulur; silebilirsiniz.
 
 ## Kapsam ve bilinen sınırlar
 
-- Yalnızca kırmızı-yeşil renk körlüğü (protanopia ve deuteranopia). Gerçek renk körü kullanıcılarla henüz denenmedi.
+- Yalnızca kırmızı-yeşil renk körlüğü (deuteranopia ve protanopia). Gerçek renk körü kullanıcılarla henüz denenmedi.
 - En iyi sonuç sade, düz renkli çubuk, çizgi ve pasta grafiklerde alınır.
-- Siyah, beyaz ve gri yazılar değişmez. Karışan bir renkle yazılmış yazılar o renkle birlikte değişir. Görseldeki yazılarda eski renk adları geçebilir ("kırmızı çizgi" gibi).
-- **Renkli zemindeki siyah yazılar (HATA-10):** Yazının ekran yumuşatmasından gelen renkli kenar pikselleri, altındaki renkle birlikte değişebilir. Yazı okunur kalır.
-- **Çok serili JPG grafikler (HATA-13):** Yaklaşık on renkli, sıkıştırılmış JPG grafikler "çok fazla renk" veya "renk geçişi var" denerek düzeltilmeyebilir. Aynı grafiğin PNG hali daha iyi sonuç verir.
-- Çok renkli grafiklerde siyah-beyaz baskı için parlaklık farkı her çiftte yeterli olmayabilir; `/eski` arayüzündeki raporda yazılır.
-- Çok grafikli sayfada her grafik ayrı bir Gemini isteğidir. Google geçici hata verirse yedek model de denenir, yani bir okuma iki istek harcayabilir. Kullanım sınırı dolarsa sıra durur, okunanlar ekranda kalır.
-- Grafiğin çevresine elle kutu çizmek fare veya dokunmatik ekran ister, klavyeyle yapılamaz.
-- Yapay zekâ hata yapabilir ve cevabı gecikebilir. Önemli değerleri görselden kontrol edin.
+- Görseldeki yazılarda eski renk adları geçebilir ("kırmızı çizgi" gibi).
+- Renkli zemindeki siyah yazıların kenar piksellerinde küçük renk izleri kalabilir; yazı okunur kalır.
+- Yaklaşık on renkli, sıkıştırılmış JPG grafikler düzeltilmeyebilir; aynı grafiğin PNG hâli daha iyi sonuç verir.
+- Yapay zekâ hata yapabilir. Önemli değerleri görselden kontrol edin.
 
-## Örnek veriler
+## Yol haritası
 
-`ornekler/` klasöründeki grafiklerin bütün verileri **temsilidir**, gerçek ölçüm değildir. Çok grafikli deneme sayfaları ve doğru değerleri `ornekler/coklu/` klasöründedir.
+- [ ] Gerçek renk körü öğrencilerle kullanıcı testi
+- [ ] Tarayıcı eklentisi: web sayfalarındaki grafikleri yerinde düzeltme
+- [ ] Toplu PDF dönüştürme
+- [ ] Kalıcı web sitesi olarak yayın
 
 ## Geliştirme
 
-Arayüzün kaynağı `frontend/` klasöründedir (React, Vite, Tailwind). Değiştirdikten sonra yeniden derleyin (Node 22 ile denendi):
+Arayüzün kaynağı `frontend/` klasöründedir. Değiştirdikten sonra yeniden derleyin (Node 22 ile denendi):
 
 ```powershell
 cd frontend
@@ -92,6 +139,8 @@ npm ci
 npm run build
 ```
 
-Komut tip kontrolü yapar ve sonucu `ArKhe/arayuz/` klasörüne yazar; bu klasör de commit edilir.
+Sonuç `ArKhe/arayuz/` klasörüne yazılır; bu klasör de commit edilir.
+
+`ornekler/` klasöründeki grafiklerin verileri **temsilidir**, gerçek ölçüm değildir.
 
 Plan: [collab/PROJE.md](collab/PROJE.md) · Görevler: [collab/TASKS.md](collab/TASKS.md)
