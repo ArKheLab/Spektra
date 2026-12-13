@@ -1,5 +1,5 @@
 import { useState, type PointerEvent, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, Columns2, Contrast, Download, Eye, Loader2, SlidersHorizontal, Wand2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Columns2, Download, Eye, Loader2, SlidersHorizontal, Wand2 } from "lucide-react";
 import type { Sayfa } from "../../lib/api";
 
 const ARAC = "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors";
@@ -37,7 +37,6 @@ export function SplitWorkspace({ sayfalar, secili, onSec, dosyaAdi, indirmeAdi, 
 }) {
   const [gorunum, setGorunum] = useState<"yan" | "surgu">("yan");
   const [konum, setKonum] = useState(50);
-  const [gri, setGri] = useState(false);
   const sayfa = sayfalar[secili];
 
   if (!sayfa) {
@@ -61,16 +60,15 @@ export function SplitWorkspace({ sayfalar, secili, onSec, dosyaAdi, indirmeAdi, 
   }
 
   const degisti = sayfa.degisimler.length > 0;
-  const griGoster = gri && degisti && !!sayfa.siyah_beyaz;
   const surgulu = gorunum === "surgu" && degisti;
   const sorunlu = sorunluMu(sayfa);
   const sagBaslik = degisti ? "Erişilebilir Çıktı" : "Değiştirilmedi";
-  const sagAlt = griGoster ? "Siyah-beyaz önizleme" : degisti ? `${sayfa.degisimler.length} renk değiştirildi` : "Görsel orijinaliyle aynı";
+  const sagAlt = degisti ? `${sayfa.degisimler.length} renk değiştirildi` : "Görsel orijinaliyle aynı";
   const resim = (src: string, alt: string, no: string) => (
     <img src={src} alt={alt} data-gorsel={no} draggable={false} className="block h-auto w-full rounded-lg border border-border/60 bg-white" />
   );
   const orijinal = resim(sayfa.orijinal, `Orijinal: ${dosyaAdi}`, "orijinal");
-  const duzeltilmis = resim(griGoster ? sayfa.siyah_beyaz! : sayfa.duzeltilmis, `${sagBaslik}${griGoster ? " (siyah-beyaz önizleme)" : ""}: ${dosyaAdi}`, "sonuc");
+  const duzeltilmis = resim(sayfa.duzeltilmis, `${sagBaslik}: ${dosyaAdi}`, "sonuc");
 
   const surukle = (e: PointerEvent<HTMLDivElement>) => {
     if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
@@ -130,15 +128,6 @@ export function SplitWorkspace({ sayfalar, secili, onSec, dosyaAdi, indirmeAdi, 
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              aria-pressed={griGoster}
-              onClick={() => setGri((g) => !g)}
-              className={`${ARAC} ${griGoster ? "border-ink bg-ink text-ink-foreground" : "bg-card text-foreground hover:bg-muted"}`}
-            >
-              <Contrast className="h-3.5 w-3.5" aria-hidden="true" />
-              Siyah-beyaz önizleme
-            </button>
             <a href={sayfa.duzeltilmis} download={indirmeAdi} className={`${ARAC} border-primary bg-primary text-primary-foreground hover:bg-primary/90`}>
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               Düzeltilmiş PNG&apos;yi indir
@@ -152,7 +141,6 @@ export function SplitWorkspace({ sayfalar, secili, onSec, dosyaAdi, indirmeAdi, 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-muted-foreground">
               <strong className="text-foreground">Sol:</strong> Orijinal Girdi · <strong className="text-primary">Sağ:</strong> {sagBaslik}
-              {griGoster && " (siyah-beyaz)"}
             </span>
             <label className="flex items-center gap-2 font-medium text-foreground">
               Karşılaştırma konumu

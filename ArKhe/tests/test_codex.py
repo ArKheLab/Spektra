@@ -221,7 +221,8 @@ def test_gecisli_gorsel_degismez(istemci, tur):
 
 def test_renk_duzeltme_ve_rapor(istemci):
     [sayfa] = yukle(istemci, kodla(bloklar())).json()["sayfalar"]
-    a, b, gri = [coz(sayfa[x]) for x in ("orijinal", "duzeltilmis", "siyah_beyaz")]
+    a, b = [coz(sayfa[x]) for x in ("orijinal", "duzeltilmis")]
+    assert sayfa["siyah_beyaz"] is None
     assert sayfa["durum"] == "duzeltildi"
     assert fark(KIRMIZI, YESIL) < 12 <= fark(b[60, 50], b[60, 170])
     notr = np.ptp(a, axis=2) == 0
@@ -229,7 +230,6 @@ def test_renk_duzeltme_ve_rapor(istemci):
     np.testing.assert_array_equal(a[(a == MAVI).all(2)], b[(a == MAVI).all(2)])
     for r in (KIRMIZI, YESIL):
         assert len(np.unique(b[(a == r).all(2)], axis=0)) == 1
-    assert np.max(np.ptp(gri, axis=2)) <= 1
     rapor = sayfa["rapor"]
     [cift] = rapor["ciftler"]
     assert cift["once"] == round(fark(KIRMIZI, YESIL), 1)

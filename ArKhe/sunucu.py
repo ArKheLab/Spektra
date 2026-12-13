@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
-from .duzeltme import duzelt, siyah_beyaz
+from .duzeltme import duzelt
 from .goruntu import DosyaHatasi, sayfalara_cevir
 from .yapay_zeka import yorumla
 
@@ -67,7 +67,7 @@ def yukle(dosya: UploadFile = File(...)):
             "no": no,
             "orijinal": png_adresi(sayfa),
             "duzeltilmis": png_adresi(gorsel),
-            "siyah_beyaz": png_adresi(siyah_beyaz(gorsel)) if sonuc["degisimler"] else None,
+            "siyah_beyaz": None,
             **sonuc,
         })
     return {"sayfalar": cevap}

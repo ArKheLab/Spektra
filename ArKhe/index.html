@@ -287,7 +287,8 @@ function sayfaGoster(s, indirmeAdi) {
     indir.className = "dosya indir";
     indir.href = s.duzeltilmis;
     indir.download = indirmeAdi;
-    sonuc.append(indir, dugme);
+    sonuc.append(indir);
+    if (s.siyah_beyaz) sonuc.append(dugme); // siyah-beyaz görsel gelmezse düğme gösterilmez
     sag.append(raporGoster(s.rapor));
   }
   sonuc.append(yapayZekaKutusu(s));
