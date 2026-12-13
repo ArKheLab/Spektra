@@ -1,7 +1,22 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Copy, FileSpreadsheet, Loader2, Search, Sheet, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Check, Copy, FileSpreadsheet, Loader2, Search, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { ekrandakiRenkler, type HazirYorum, type Renk, type Sayfa, type YorumDurumu } from "../../lib/api";
 import { csvMetni, KONTROL, kopyalanacakMetin, okunacakMetin } from "../../lib/yorum";
+
+// Yalnızca "Okunan Değerler" başlığı için: mavi çerçeveli, üst satırı açık mavi tablo
+function DegerlerSimgesi() {
+  return (
+    <svg viewBox="0 0 24 20" className="h-4.5 w-4.5 shrink-0" aria-hidden="true">
+      <rect width="24" height="20" rx="1" fill="#4A8AD0" />
+      <rect x="1.5" y="1.5" width="5.5" height="5" fill="#A0CDF8" />
+      <rect x="8.5" y="1.5" width="14" height="5" fill="#A0CDF8" />
+      <rect x="1.5" y="8" width="5.5" height="4.5" fill="#FFFFFF" />
+      <rect x="8.5" y="8" width="14" height="4.5" fill="#FFFFFF" />
+      <rect x="1.5" y="14" width="5.5" height="4.5" fill="#FFFFFF" />
+      <rect x="8.5" y="14" width="14" height="4.5" fill="#FFFFFF" />
+    </svg>
+  );
+}
 
 const KUCUK_DUGME =
   "inline-flex shrink-0 items-center gap-1 rounded-md border bg-card px-2 py-1 text-xs font-medium whitespace-nowrap text-foreground transition-colors hover:bg-muted";
@@ -242,7 +257,7 @@ export function AnalysisInsightsRow({ sayfa, yorum, onAcikla, csvAdi }: {
 
       <Kart
         baslik="Okunan Değerler"
-        simge={<Sheet className="h-4.5 w-4.5 shrink-0 text-primary" aria-hidden="true" />}
+        simge={<DegerlerSimgesi />}
         sag={
           hazir && <CsvDugmesi yorum={hazir} ad={csvAdi} />
         }
