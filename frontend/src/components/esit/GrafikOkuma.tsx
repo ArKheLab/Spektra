@@ -69,7 +69,7 @@ function GrafikKarti({ grafik, varsayilanAd, sayfa, mesgul, onOku, csvAdi }: {
                 ⚠ Seçilen alanda {hazir.grafik_sayisi} grafik var, bu yüzden değerler okunmadı. &quot;Grafiği kendim seçeyim&quot; ile tek grafiği içeren daha dar bir alan seç.
               </p>
             )}
-            <Aciklama yorum={{ ...hazir, baslik: "" }} sayfa={sayfa} renkler={renkler} />
+            <Aciklama yorum={{ ...hazir, baslik: "" }} />
             {hazir.grafik_sayisi <= 1 && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">

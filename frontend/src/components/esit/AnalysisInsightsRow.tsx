@@ -6,15 +6,6 @@ import { csvMetni, KONTROL, kopyalanacakMetin, okunacakMetin } from "../../lib/y
 const KUCUK_DUGME =
   "inline-flex shrink-0 items-center gap-1 rounded-md border bg-card px-2 py-1 text-xs font-medium whitespace-nowrap text-foreground transition-colors hover:bg-muted";
 
-function RenkAdi({ renk }: { renk: Renk }) {
-  return (
-    <span className="whitespace-nowrap">
-      <span className="mr-1 inline-block h-3.5 w-3.5 rounded-sm border border-muted-foreground align-[-2px]" style={{ background: renk.hex }} />
-      {renk.ad}
-    </span>
-  );
-}
-
 function Kontrol({ gerekli }: { gerekli: boolean }) {
   return gerekli ? (
     <span className="ml-1 rounded bg-highlight px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-highlight-foreground">{KONTROL}</span>
@@ -65,7 +56,7 @@ function AciklaDugmesi({ sayfa, bekliyor, onAcikla }: { sayfa: Sayfa; bekliyor: 
   );
 }
 
-export function Aciklama({ yorum, sayfa, renkler }: { yorum: HazirYorum; sayfa: Sayfa; renkler: Renk[] }) {
+export function Aciklama({ yorum }: { yorum: HazirYorum }) {
   return (
     <>
       {yorum.baslik && <p className="font-semibold">{yorum.baslik}</p>}
@@ -81,37 +72,12 @@ export function Aciklama({ yorum, sayfa, renkler }: { yorum: HazirYorum; sayfa: 
               <li key={i}>
                 {o.yer && <strong>{o.yer}: </strong>}
                 {o.ne}
-                {renkler[o.renk_no] && (
-                  <>
-                    {" "}
-                    (<RenkAdi renk={renkler[o.renk_no]} />)
-                  </>
-                )}
                 <Kontrol gerekli={o.kontrol_gerekli} />
               </li>
             ))}
           </ul>
         </>
       )}
-      {yorum.seriler.some((s) => renkler[s.renk_no]) && (
-        <>
-          <AltBaslik>{sayfa.degisimler.length ? "Düzeltilmiş grafikte" : "Grafikte"} hangi renk neyi gösteriyor?</AltBaslik>
-          <ul className="space-y-1">
-            {yorum.seriler.map((s, i) => (
-              <li key={i}>
-                {renkler[s.renk_no] && (
-                  <>
-                    <RenkAdi renk={renkler[s.renk_no]} />:{" "}
-                  </>
-                )}
-                <strong>{s.ad}</strong>
-                <Kontrol gerekli={s.kontrol_gerekli} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <p className="text-xs text-muted-foreground">Bu bölümü yapay zekâ yazdı, hata yapabilir. Önemli bilgileri görselden kontrol et.</p>
     </>
   );
 }
@@ -270,7 +236,7 @@ export function AnalysisInsightsRow({ sayfa, yorum, onAcikla, csvAdi }: {
           {!sayfa ? (
             <Soluk>İstersen yapay zekâ görseli açıklar; açıklama burada görünecek.</Soluk>
           ) : hazir ? (
-            <Aciklama yorum={hazir} sayfa={sayfa} renkler={renkler} />
+            <Aciklama yorum={hazir} />
           ) : (
             <>
               {yorum?.durum === "kullanilamiyor" && <KullanilamiyorNotu neden={yorum.neden} />}
