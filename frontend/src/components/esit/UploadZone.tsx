@@ -6,7 +6,6 @@ const ORNEKLER = [
   ["deney_sicaklik.png", "Çizgi"],
   ["ulasim_pasta.png", "Pasta"],
   ["ders_notu.pdf", "2 sayfalık PDF"],
-  ["renk_gecisli.png", "Renk geçişli"],
 ];
 
 export function UploadZone({
